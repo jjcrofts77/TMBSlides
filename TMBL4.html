@@ -1,509 +1,582 @@
 <!DOCTYPE html>
-<html>
+<!--
+  Restyled Lecture 4 (network models; Erdos-Renyi random graphs; generating functions), December 2026.
+  PILOT deck for TMB: lab template (tmb-teaching.css) plus the "Check it in Python" pattern (lab meeting 2026-12-14,
+  GP-008). Original in ../archive-2026-12-14-TMBL4-before-restyle.zip; also in Dropbox version history.
+  New teaching material is marked NEW; every NEW slide is optional and can be skipped. Review slide unchanged.
+  Also fixes: v3 CSS with v4 JS, Reveal.initialize called twice, \color{white} boxes, neon green, <font> tags,
+  absolutely positioned image, empty <title>, zoom blocked, no alt text; MathJax now bundled locally (offline).
+
+  Corrections (please check; E8 and E9 in agent-notes.md):
+    1. E8: generating-function slide had E[k] = <n> = g'(1); now E[k] = <k> = g'(1).
+    2. E8: Ex 4.2 (ctd) <k> = 1/4 + 1 + 3/4 had no result; "= 2" added (the variance line already used g'(1) = 2).
+    3. E8: "n(n-1)/2 is the number of links" -> "the number of possible links (pairs of nodes)".
+    4. "Erdos-Renyi" -> Erdos-Renyi with accents; ">>" -> \gg.
+    5. "And the standard deviation of these properties" (dangling) -> sigma_k = sqrt(Var[k]).
+    6. P(G(n,p)) (probability of an ensemble) -> P(G) for one network G in G(n,p) with m edges.
+    7. Notation: the degree distribution is written P(k) on the ER slides and p_k in Ex 4.2 (as in the original);
+       a one-line note now says they are the same thing. (Notation table: action 27.)
+    8. Python (E9), the three original code slides repaired and split, one idea per box:
+       Plt.show() -> plt.show() (NameError); class "langauge-python" -> "language-python" (no highlighting);
+       Poisson rate n*p -> (n-1)p; histograms with 30/40 bins gave spiky artefacts on integer degrees -> bar chart
+       of exact counts (np.unique, as in Jupyter book 1.2); f-strings -> "p = " + str(p) (Chapter 0 teaches
+       neither f-strings nor .format here); seeds added so the slide pictures can be reproduced; the networkx
+       graph is called net, not G (G(n,p) is the ensemble; lab-meeting notation proposal); each box runs on its
+       own after the import cell (no hidden state).
+       The network DRAWINGS now use n = 100 instead of n = 1000 (1000 nodes drew as a grey disc and was slow);
+       the degree statistics still use n = 1000. Please check this change.
+  NEW: Python reading slide (the Jupyter book's import cell); "Check it in Python" for ER properties (1)-(3) and
+  for Ex 4.2; history (Erdos, Renyi, Gilbert); quick check (no PS4 questions); common mistakes.
+  Solution added (2026-12-15, module leader's request): Ex 4.2 "Check this!" now has its check as a last fragment
+  (degrees 2, 3, 2, 1: mean 2, variance 1/2).
+  Example numbering starts at 4.2 (no Example 4.1 in the original); not renumbered.
+  Python lecture code vs Problem Sheet 4 Q1(e) (ER degree histogram + Poisson, n = 1000, p = 0.05): this deck's
+  comparison uses p = 0.1, as in the original; the module leader's decision on overlap is pending (action 19).
+  Code: ../scripts/tmbl4/*.py (one file per code box). Figures and checks: ../scripts/makefigs_tmbl4.py
+  (python -I ../scripts/makefigs_tmbl4.py --check confirms that the code and output shown here match the tested files).
+-->
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
-  <title></title>
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta
-    name="apple-mobile-web-app-status-bar-style"
-    content="black-translucent" />
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <link rel="stylesheet" href="reveal.js/css/reveal.css"/>
-  <link rel="stylesheet" href="reveal.js/css/theme/simple.css" id="theme">
-  <link rel="stylesheet" href="main.css">
+  <title>Topics in Mathematical Biology, Lecture 4: Network models: Erdős–Rényi random graphs</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="dist/reset.css">
+  <link rel="stylesheet" href="dist/reveal.css">
+  <link rel="stylesheet" href="dist/theme/white.css">
+  <link rel="stylesheet" href="tmb-teaching.css">
 </head>
 <body>
+<div class="reveal">
+<div class="slides">
 
- <div class="reveal">
-    <div class="slides">
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<section>
-		 <h1 class="r-fit-text">Topics in Mathematical Biology</h1>
-		<h2>Lecture 4</h2>
-		<p style="font-size:48px; color: #00FF00">Jonathan Crofts</p>        
-		<p style="color: #00FF00">Nottingham Trent University</p>
-    </section>
-	  
-	<!-- ################################################### -->
-    <!-- ################################################### -->				
-	<section align="left">
-		<h1 class="r-fit-text">Topics in Mathematical Biology L4</h1>
-		<br>
-		<ul>
-			<span style="color: #00FF00"> <li>Network models</li></span>
-			<br>
-			<li>ER random graphs</li>			
-			<br>
-			<li>Using generating functions to study ER networks</li>			
-		</ul>		
-	</section>	
-		
-	<section  align="left">
-		<h3>Network models</h3>
-		<p>Network models are important for several reasons:</p>
-		
-		<ol>
-			<li>Interesting to study in their own right</li><br>
-			<li>Provide <em>null models</em> with which to compare results for real-world networks - 
-			a bit like the normal distribution in statistics</li><br>
-			<li>Study the effect of network structure on dynamics (synchrony in neural networks for example)</li>
-		</ol>
-					
-	</section>
+<section class="title-slide">
+  <h1>Topics in Mathematical Biology</h1>
+  <p class="module-code">MATH34041</p>
+  <p class="lecture">Lecture 4: Network models: Erdős–Rényi random graphs</p>
+  <p class="who">Jonathan Crofts<br>Nottingham Trent University</p>
+  <aside class="notes">
+    Pilot deck for the Python boxes. The Python section (reading the code, three code/output pairs) repairs the original
+    code slides. NEW and optional: the two "Check it in Python" boxes, the history slide, the quick check and common mistakes.
+    Students meet the same code style in the Jupyter book (Chapter 0.3 and 2.1) in seminars.
+  </aside>
+</section>
 
+<!-- ===================================================== Agenda 1 -->
+<section class="agenda-slide">
+  <h2>Lecture 4</h2>
+  <ul class="agenda">
+    <li class="current">Network models</li>
+    <li>ER random graphs</li>
+    <li>Using generating functions to study ER networks</li>
+  </ul>
+</section>
 
-	<section align="left">
-	<h1 class="r-fit-text">Topics in Mathematical Biology L4</h1>
-	<br>
-	<ul>
-		<li>Network models</li>
-		<br>
-		<li style="color: #00FF00">ER random graphs</li>			
-		<br>
-		<li>Using generating functions to study ER networks</li>			
-	</ul>		
-	
-	</section>	
-	
-	<section>
-	
-		<section  align="left">				
-		<h3>Erdos-Renyi random graphs</h3>
-			
-		<p>Here we consider <em style="color:#00FF00">Erdos-Renyi (ER) random graphs</em>, which
-		are denoted by $G(n,p)$</p>
-		
-		<p>Here, $G(n,p)$ is not a single graph but rather it is a collection of graphs</p>
-		\[
-		\begin{align*}
-			n &- \text{ number of nodes}\\
-			p &- \text{ probability that any 2 nodes are connected}
-		\end{align*}
-		\]
-		
-		<p>To construct an ER network we start off with a set of $n$ disconnected nodes
-		and connect pairs of nodes independently with probability $p$</p>
-		</section>
-		
-		<section  align="left">				
-			<p>As noted overpage, $G(n, p)$ denotes an ensemble of networks</p>
-			
-			<p>For example, $G(3, p)$ is given by</p>
-			<center>
-			<img style="margin:0px;padding:0px"				
-				height="400" src="figures/ERNets.png">
-			<p style="color: #00FF00">The respective probabilities of each graph are given below</p>		
-			</center>		
-		</section>
-		
-		
-		<section  align="left">				
-		<p>Below we list some of the most important properties of ER networks</p>
-			
-		<ol>
-			<li><p>The expected number of edges:</p> \[\langle m\rangle = \frac{n(n-1)p}{2}\]</center>				
-			</li><br>
-			<li>The expected degree: $\qquad\displaystyle \langle k\rangle = (n-1)p$</li><br>
-			
-			<li>The expected WS clustering coefficient: $\qquad\displaystyle \langle C\rangle = p$</li>		<br>						
-		</ol>
-			
-		<span class="fragment fade-in">
-			
-		<p><b>Note:</b> The third result follows since </p>
-		\[
-			\frac{\# \Delta\text{s}}{\# 2-\text{paths}}
-		\]
-		<p>is just the probability that a node's neighbours are connected</p>
-		
-		<p style="color:#00FF00">We shall return to these properties later</p>
-		</span>
-		</section>
-		
-		<section  align="left">				
-		<p>As mentioned previously, ER networks are commonly used as null models</p>
-		
-		<p>For example, given a network $N=(V, E)$ such that $|V|=n$ we would say that the WS clustering 
-		is 'large' if</p>
-		
-		\[
-			\color{red}{\boxed{\color{white}{
-			\frac{\langle C\rangle}{\langle C_\mathrm{rand}\rangle} >> 1
-			}}}
-		\]
-		<p>Here $\displaystyle \langle C_\mathrm{rand}\rangle$ denotes the WS clustering coefficient averaged over a 
-		large number of ER networks with comparable statistics (<em>i.e.</em> $n$ nodes etc.)</p>
-		
-		<p class="fragment fade-in" style="color:#00FF00">In other words the real-world network has WS clustering 
-		much greater than expected</p>
-		</section>
-		
-	
-	</section>	
-	
-	<section>
-	
-		<section  align="left">				
-			<h3>Edge and degree distributions for ER networks</h3>
-			<p>Note that each network in $G(n,p)$ occurs with probability</p>
-			\[
-				P(G(n,p)) = p^m\left(1-p\right)^{\frac{n(n-1)}{2}-m} \qquad\left(\frac{n(n-1)}{2} \text{ is the number of links}\right)
-			\]
-			<p>The probability of an ER network having $m$ edges is</p>
-			\[
-				\color{red}{\boxed{\color{white}{
-				P(m) = \binom{\frac{n(n-1)}{2}}{m}p^m\left(1-p\right)^{\frac{n(n-1)}{2}-m}
-				}}}
-			\]
-			<p>The number of edges in an ER network follows a binomial distribution</p>
-			<p class="fragment fade-in" style="color:#00FF00">Property (1) of ER networks follows immediately from the above</p>
-		</section>
-		
-		<section  align="left">				
-		<p>Similar arguments show</p>
-		\[
-		\color{red}{\boxed{\color{white}{
-		 P(k) = \binom{n-1}{k}p^k\left(1-p\right)^{n-1-k}
-		 }}}
-		\]
-		<p>so that the <em>degree distribution</em> of an ER network follows a binomial distribution</p>
-		
-		<p>Since</p>
-		\[
-			k \sim\mathrm{Bi}(n-1,p)\implies \langle k\rangle = (n-1)p
-		\]
-		<p><em>i.e.</em> property (2)</p>
-		
-		<p>Now recall that for large $n$ and small $p$ the binomial distribution is well approximated by the
-		Poisson distribution ...</p>		
-		</section>
-		
-		<section  align="left">	
-		<p>To see this recall</p>
-		\[
-			\begin{align*}
-			\binom{n-1}{k}p^k\left(1-p\right)^{n-1-k} 
-			&=\frac{(n-1)(n-2)\cdots(n-k)}{k!}\left(\frac{\langle k\rangle}{n-1}\right)^k\left(1-\frac{\langle k\rangle}{n-1}\right)^{n-1-k}\\
-			&\approx \frac{\langle k\rangle^k}{k!}\left(1-\frac{\langle k\rangle}{n-1}\right)^{n-1}\\
-			&\approx \frac{\langle k\rangle^k}{k!}e^{-\langle k\rangle}			
-			\end{align*}			
-		\]
-		<p>Thus for large $n$: $\qquad\color{red}{\boxed{\color{white}{\displaystyle k\sim\mathrm{Po}(\langle k\rangle)}}}$</p>
-		
-		<span class="fragment fade-in">
-		<p>In the above we use the results:</p>
-		\[
-		\langle k \rangle = (n-1)p, \qquad n>>k \implies \frac{(n-1)(n-2)\cdots(n-k)}{(n-1)^k}\approx 1
-		\]
-		<p>and Euler's definition of the exponential function</p>
-		\[
-		 e^x = \lim_{n\to\infty} \left(1+\frac{x}{n}\right)^n
-		\]
-		</span>
-		</section>
-		
-	</section>	
-	
-	<section>
-	
-		<section  align="left">				
-		<h3>Python ER networks example</h3>
-		
-		<p style="color:#00FF00">The code describes how to sample and plot an ER network in Python</p>
-		
-		<pre><code data-trim data-noescape class="langauge-python">
-		import numpy as np
-		import networkx as nx
-		import matplotlib.pyplot as plt
-		from scipy.stats import binom, poisson
+<section>
+  <span class="notes-ref">Notes §2</span>
+  <h3>Network models</h3>
+  <p>Network models are important for several reasons:</p>
+  <ol>
+    <li>Interesting to study in their own right</li>
+    <li class="fragment">Provide <strong>null models</strong> with which to compare results for real-world networks:
+      a bit like the normal distribution in statistics</li>
+    <li class="fragment">Study the effect of network structure on dynamics (synchrony in neural networks, for example)</li>
+  </ol>
+</section>
 
-		# ----------------------------------------------------------
-		# 1. Sample and plot ER networks for p = 0.01, 0.05, 0.1
-		# ----------------------------------------------------------
+<!-- ===================================================== Agenda 2 -->
+<section class="agenda-slide">
+  <h2>Lecture 4</h2>
+  <ul class="agenda">
+    <li class="done">Network models</li>
+    <li class="current">ER random graphs</li>
+    <li>Using generating functions to study ER networks</li>
+  </ul>
+</section>
 
-		n = 1000
-		p_values = [0.01, 0.05, 0.1]
+<!-- ===================================================== ER random graphs (vertical stack) -->
+<section>
+  <section>
+    <span class="notes-ref">Notes §2.1</span>
+    <h3>Erdős–Rényi random graphs</h3>
+    <div class="box definition">
+      <span class="box-title" role="heading" aria-level="4">Erdős–Rényi (ER) random graphs</span>
+      <p>$G(n,p)$ is not a single graph: it is a <strong>collection</strong> (ensemble) of graphs, where</p>
+      \[ \begin{aligned} n &amp;- \text{ number of nodes}\\ p &amp;- \text{ probability that any 2 nodes are connected} \end{aligned} \]
+    </div>
+    <p class="fragment">To construct an ER network we start with a set of $n$ disconnected nodes
+      and connect pairs of nodes <strong>independently</strong> with probability $p$.</p>
+  </section>
 
-		plt.figure(figsize=(14, 4))
+  <section>
+    <h3>An example: $G(3,p)$</h3>
+    <p>As noted overpage, $G(n,p)$ denotes an ensemble of networks. For example, $G(3,p)$ is given by</p>
+    <figure>
+      <img src="figures/svg/TMBL4-g3p.svg" style="height:400px;width:auto;max-width:100%"
+           alt="The eight possible networks on nodes 1, 2 and 3, in four columns. No edges: probability (1 minus p) cubed. Each of the three networks with one edge: p times (1 minus p) squared. Each of the three with two edges: p squared times (1 minus p). The triangle: p cubed.">
+      <figcaption>Each network with its probability</figcaption>
+    </figure>
+    <aside class="notes">Redrawn from ERNets.png and grouped by number of edges. The column sizes 1, 3, 3, 1 are the binomial coefficients: this is the P(m) formula two slides on, with n(n-1)/2 = 3. The eight probabilities sum to (p + (1-p))^3 = 1.</aside>
+  </section>
 
-		for i, p in enumerate(p_values, 1):
-			G = nx.erdos_renyi_graph(n, p)
-   
-			plt.subplot(1, 3, i)
-			nx.draw_spring(G, node_size=15,
-						node_color="red",
-						edge_color="gray", alpha=0.05,
-						linewidths=0)
-			plt.title(f"ER Graph n={n}, p={p}")
+  <section>
+    <h3>Properties of ER networks</h3>
+    <p>Below we list some of the most important properties of ER networks.</p>
+    <div class="box key">
+      <span class="box-title" role="heading" aria-level="4">ER properties</span>
+      <ol>
+        <li>The expected number of edges: $\ \displaystyle\langle m\rangle = \frac{n(n-1)p}{2}$</li>
+        <li>The expected degree: $\ \displaystyle\langle k\rangle = (n-1)p$</li>
+        <li>The expected WS clustering coefficient: $\ \displaystyle\langle C\rangle = p$</li>
+      </ol>
+    </div>
+    <div class="fragment">
+      <p><strong>Note:</strong> the third result follows since</p>
+      \[ \frac{\#\,\Delta\text{s}}{\#\,2\text{-paths}} \]
+      <p>is just the probability that a node's neighbours are connected.</p>
+      <p class="accent">We shall return to these properties later.</p>
+    </div>
+  </section>
 
-		plt.tight_layout()
-		Plt.show()
+  <!-- NEW: Check it in Python -->
+  <section>
+    <h3>Check it in Python: properties (1)–(3)</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-3|5|6|7" data-snippet="s1_properties">
+n = 1000
+p = 0.01
+net = nx.erdos_renyi_graph(n, p, seed=1)   # one network sampled from G(n, p)
 
-		</code></pre>
-		
-		</section>
-		
-		<section  align="left">	
-		<h3>Python ER networks example (ctd)</h3>		
-		<p style="color:#00FF00">Network configuration for varying $p$ and fixed $n=1000$</p>
-		<img style="margin:0px;padding:50px"				
-				height="275" src="figures/ERNetsVar_p.png">		
-		</section>
-		
-		<section  align="left">	
-		<h3>Python ER networks example (ctd)</h3>	
-		<pre><code data-trim data-noescape class="langauge-python">		
-		plt.figure(figsize=(14, 4))
+print(net.number_of_edges())          # property (1): n(n-1)p/2 = 4995
+print(2 * net.number_of_edges() / n)  # property (2): (n-1)p = 9.99
+print(nx.average_clustering(net))     # property (3): p = 0.01
+</code></pre>
+    </div>
+    <div class="fragment">
+      <p class="output-label">Output</p>
+<pre class="output" data-snippet="s1_properties">4962
+9.924
+0.008971594704782218</pre>
+      <p>Close, but not equal: one sampled network is not the average over the whole ensemble.</p>
+    </div>
+    <aside class="notes">NEW, optional. Uses the import cell from the Python section. Mean degree is 2m/n (each edge adds 1 to two degrees). Try seed=2, 3, ...: the numbers scatter around 4995, 9.99 and 0.01. Same code style as Jupyter book 2.1.</aside>
+  </section>
 
-		for i, p in enumerate(p_values, 1):
-			G = nx.erdos_renyi_graph(n, p)
-			degrees = [d for _, d in G.degree()]
-   
-			plt.subplot(1, 3, i)
-			plt.hist(degrees, bins=30, density=True, alpha=0.7)
-			plt.title(f"Degree Distribution (n={n}, p={p})")
-			plt.xlabel("Degree")
-			plt.ylabel("Density")
+  <section>
+    <h3>ER networks as null models</h3>
+    <p>As mentioned previously, ER networks are commonly used as null models.</p>
+    <p>For example, given a network $N=(V, E)$ such that $|V|=n$ we would say that the WS clustering is 'large' if</p>
+    \[ \answer{\frac{\langle C\rangle}{\langle C_\mathrm{rand}\rangle} \gg 1} \]
+    <p>Here $\langle C_\mathrm{rand}\rangle$ denotes the WS clustering coefficient averaged over a large number of ER networks
+      with comparable statistics (<em>i.e.</em> $n$ nodes etc.).</p>
+    <p class="fragment accent">In other words, the real-world network has WS clustering much greater than expected.</p>
+  </section>
 
-		plt.tight_layout()
-		Plt.show()
-		</code></pre>	
+  <!-- NEW: history -->
+  <section>
+    <h3>History: Erdős, Rényi and Gilbert</h3>
+    <div class="cols" style="grid-template-columns: 1fr 300px; align-items:start; gap:1.2em">
+    <div>
+    <ul class="timeline">
+      <li><b>1959</b> Paul Erdős (1913–1996) and Alfréd Rényi (1921–1970), "On random graphs I". They chose a network uniformly at random among those with $n$ nodes and exactly $M$ edges.</li>
+      <li class="fragment"><b>1959</b> Edgar Gilbert (1923–2013), at Bell Labs, "Random graphs": each pair of nodes joined independently with probability $p$. This is our $G(n,p)$.</li>
+      <li class="fragment"><b>1960</b> Erdős and Rényi, "On the evolution of random graphs": as edges are added, a single giant connected piece suddenly appears once the mean degree passes 1.</li>
+    </ul>
+    <p class="fragment">For large $n$ the two models behave alike (take $M\approx\langle m\rangle$), so both carry the name Erdős–Rényi.</p>
+    </div>
+    <div class="portraits">
+      <figure>
+        <img src="figures/portraits/Erdos_budapest_fall_1992_cropped.jpg" alt="Photograph of Paul Erdős in 1992: an elderly man with white hair and thick glasses, in a jacket.">
+        <figcaption>Paul Erdős, 1992</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/portraits/Renyi_1966_cropped.jpg" alt="Black-and-white photograph of Alfréd Rényi in 1966: a smiling man with glasses, seated at a restaurant table.">
+        <figcaption>Alfréd Rényi, 1966</figcaption>
+      </figure>
+      <p class="credit">Photos: Kmhkmh, <a href="https://commons.wikimedia.org/wiki/File:Erdos_budapest_fall_1992_(cropped).jpg">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>; Konrad Jacobs, Oberwolfach Photo Collection, <a href="https://commons.wikimedia.org/wiki/File:Alfred_Kato_Renyi.jpg">Wikimedia Commons</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, cropped.</p>
+    </div>
+    </div>
+    <aside class="notes">Portraits: credits in figures/portraits/CREDITS.md. No freely licensed photo of Gilbert was found. NEW, optional. Sources: MacTutor biographies of Erdős and Rényi; Erdős and Rényi, Publ. Math. Debrecen 6 (1959) 290–297; Gilbert, Ann. Math. Statist. 30 (1959) 1141–1144; Erdős and Rényi, Publ. Math. Inst. Hung. Acad. Sci. 5 (1960) 17–61. Please check before use. Link to the drawing slide: n = 100, p = 0.01 has mean degree about 1, right at this threshold, which is why it falls apart into small pieces.</aside>
+  </section>
+</section>
 
-		</section>	
+<!-- ===================================================== Edge and degree distributions (vertical stack) -->
+<section>
+  <section>
+    <h3>Edge and degree distributions for ER networks</h3>
+    <p>Each network $G$ in $G(n,p)$ with $m$ edges occurs with probability</p>
+    \[ \mathbb{P}(G) = p^m\left(1-p\right)^{\frac{n(n-1)}{2}-m} \qquad\left(\tfrac{n(n-1)}{2} \text{ is the number of possible links}\right) \]
+    <p>The probability of an ER network having $m$ edges is</p>
+    \[ \answer{P(m) = \binom{\frac{n(n-1)}{2}}{m}p^m\left(1-p\right)^{\frac{n(n-1)}{2}-m}} \]
+    <p>The number of edges in an ER network follows a binomial distribution.</p>
+    <p class="fragment accent">Property (1) of ER networks follows immediately from the above.</p>
+    <aside class="notes">Corrected: "number of links" now "number of possible links" (pairs of nodes); P(G(n,p)) now P(G) for a single network G.</aside>
+  </section>
 
-		<section  align="left">	
-		<h3>Python ER networks example (ctd)</h3>	
-		<p style="color:#00FF00">Degree distributions for the three ER networks displayed above</p>
-		<img style="margin:0px;padding:50px"				
-				height="300" src="figures/ERNetsVar_pHist.png">
-		</section>		
-		
-		<section  align="left">	
-		<h3>Python ER networks example (ctd)</h3>	
-		<pre><code data-trim data-noescape class="langauge-python">		
-		n = 1000
-		p = 0.1
-		lam = n * p
+  <section>
+    <h3>The degree distribution</h3>
+    <p>Similar arguments show</p>
+    \[ \answer{P(k) = \binom{n-1}{k}p^k\left(1-p\right)^{n-1-k}} \]
+    <p>so that the <strong>degree distribution</strong> of an ER network follows a binomial distribution. ($P(k)$ is the same thing as $p_k$, the fraction of nodes with degree $k$.)</p>
+    <p class="fragment">Since</p>
+    <div class="fragment">
+      \[ k \sim\mathrm{Bi}(n-1,p)\implies \langle k\rangle = (n-1)p, \]
+      <p><em>i.e.</em> property (2).</p>
+    </div>
+    <p class="fragment">Now recall that for large $n$ and small $p$ the binomial distribution is well approximated by the Poisson distribution …</p>
+  </section>
 
-		# Sample the graph
-		G = nx.erdos_renyi_graph(n, p)
-		degrees = np.array([d for _, d in G.degree()])
+  <section class="dense">
+    <h3>The Poisson limit</h3>
+    <p>To see this recall</p>
+    \[ \begin{aligned}
+      \binom{n-1}{k}p^k\left(1-p\right)^{n-1-k}
+      &amp;=\frac{(n-1)(n-2)\cdots(n-k)}{k!}\left(\frac{\langle k\rangle}{n-1}\right)^k\left(1-\frac{\langle k\rangle}{n-1}\right)^{n-1-k}\\
+      &amp;\approx \frac{\langle k\rangle^k}{k!}\left(1-\frac{\langle k\rangle}{n-1}\right)^{n-1}
+      \approx \frac{\langle k\rangle^k}{k!}e^{-\langle k\rangle}
+    \end{aligned} \]
+    <p>Thus for large $n$: $\qquad\answer{k\sim\mathrm{Po}(\langle k\rangle)}$</p>
+    <div class="fragment">
+      <p>In the above we use the results</p>
+      \[ \langle k \rangle = (n-1)p, \qquad n\gg k \implies \frac{(n-1)(n-2)\cdots(n-k)}{(n-1)^k}\approx 1 \]
+      <p>and Euler's definition of the exponential function, $\ \displaystyle e^x = \lim_{n\to\infty} \left(1+\frac{x}{n}\right)^n$.</p>
+    </div>
+  </section>
+</section>
 
-		# Range of possible degrees
-		k_vals = np.arange(0, 200)
+<!-- ===================================================== Python section (vertical stack) -->
+<section>
+  <!-- NEW: reading Python -->
+  <section>
+    <span class="notes-ref">Notes §0.3, §2.1</span>
+    <h3>Python: sampling ER networks</h3>
+    <p>We now look at ER networks in Python. You will write code like this in the seminars (Jupyter book, Chapter 0); in lectures you only need to <strong>read</strong> it.</p>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Every notebook starts with</span>
+      <pre><code class="language-python" data-trim data-snippet="s0_imports">
+import numpy as np                 # numbers, arrays and linear algebra
+import networkx as nx              # building and analysing networks
+import matplotlib.pyplot as plt    # plotting
+</code></pre>
+    </div>
+    <ul class="small">
+      <li><code>nx.erdos_renyi_graph(n, p)</code> means "the function <code>erdos_renyi_graph</code> from networkx".</li>
+      <li>Text after <code>#</code> is a comment: Python ignores it. Indented lines belong to the <code>for</code> loop above them.</li>
+    </ul>
+    <aside class="notes">NEW, optional. MATLAB users: Python counts from 0, indentation replaces "end", and functions live inside libraries (np., nx., plt.). The same three lines open every Jupyter book notebook.</aside>
+  </section>
 
-		# Theoretical distributions
-		binom_pmf = binom.pmf(k_vals, n-1, p)
-		poisson_pmf = poisson.pmf(k_vals, lam)
+  <section>
+    <h3>Sampling and drawing ER networks</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Draw one network for each $p$</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-3|5-7|8-10|11-12|14" data-snippet="s2_draw">
+n = 100
+p_values = [0.01, 0.05, 0.1]
+plt.figure(figsize=(12, 4))
 
-		plt.figure(figsize=(10, 6))
+for i in range(3):
+    p = p_values[i]
+    net = nx.erdos_renyi_graph(n, p, seed=1)
+    pos = nx.spring_layout(net, seed=1)      # where to put each node
+    plt.subplot(1, 3, i + 1)                 # panel i + 1 of a 1 x 3 grid
+    nx.draw_networkx(net, pos, with_labels=False, node_size=20, edge_color="gray")
+    plt.title("p = " + str(p))
+    plt.axis("off")
 
-		# Empirical histogram
-		plt.hist(degrees, bins=40, density=True, alpha=0.6, label="Empirical degree distribution")
+plt.show()
+</code></pre>
+    </div>
+    <aside class="notes">Repaired from the original: plt.show() (was Plt.show, a NameError), n = 100 for drawing (1000 nodes drew as a grey disc), seeds so students get exactly this picture, net instead of G. range(3) gives i = 0, 1, 2.</aside>
+  </section>
 
-		# Binomial
-		plt.plot(k_vals, binom_pmf, 'r-', lw=2, label="Binomial(n−1, p)")
+  <section>
+    <h3>Network configuration for varying $p$ ($n=100$)</h3>
+    <figure>
+      <img src="figures/svg/TMBL4-er-drawings.svg" style="width:100%;height:auto;max-height:330px"
+           alt="Three ER networks on 100 nodes. With p = 0.01 most nodes are isolated or in tiny pieces. With p = 0.05 the nodes form one tangled connected network. With p = 0.1 the network is denser still.">
+    </figure>
+    <ul>
+      <li class="fragment">$p=0.01$: $\langle k\rangle=0.99$, so most nodes have one neighbour or none: the network falls apart.</li>
+      <li class="fragment">$p=0.05$ and $0.1$: $\langle k\rangle\approx5$ and $10$: one connected network, denser as $p$ grows.</li>
+    </ul>
+  </section>
 
-		# Poisson
-		plt.plot(k_vals, poisson_pmf, 'g--', lw=2, label=f"Poisson(λ={lam})")
+  <section>
+    <h3>Degree distributions ($n=1000$)</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Count how many nodes have each degree</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-3|5-7|8|9|10-13|15" data-snippet="s3_degrees">
+n = 1000
+p_values = [0.01, 0.05, 0.1]
+plt.figure(figsize=(12, 4))
 
-		plt.xlabel("Degree")
-		plt.ylabel("Probability / Density")
-		plt.title("Degree Distribution for ER Graph (n=1000, p=0.1)")
-		plt.legend()
-		plt.show()
-		</code></pre>
-		
-		</section>		
-		
-		<section  align="left">	
-		<h3>Python ER networks example (ctd)</h3>	
-		<p style="color:#00FF00">Comparing empirical and theoretical degree distributions</p>	
-		<img style="margin:0px;padding:50px"				
-				height="400" src="figures/ERNetsBinPoiss.png">
-		</section>
-	</section>	
-			
-	<section align="left">
-	<h1 class="r-fit-text">Topics in Mathematical Biology L4</h1>
-	<br>
-	<ul>
-		<li>Network models</li>
-		<br>
-		<li>ER random graphs</li>			
-		<br>
-		<li style="color: #00FF00">Using generating functions to study ER networks</li>			
-	</ul>		
-	
-	</section>	
-	
-	<section>		
-		<section  align="left">					
-		<h3>Using generating functions to study ER networks</h3>
-		<p>Many properties of random networks can be easily understood via the use of 
-		<em style="color:#00FF00">generating functions</em></p>	
-		
-		<p>Given a discrete probability distribution $P(k)$ its generating function is given by</p>
-		\[
-			\color{red}{\boxed{\color{white}{
-			g(x) = \sum_{k=0}^\infty P(k)x^k
-			}}}
-		\]
-		<p>For our purposes ...</p>
-		</section>
-		
-		<section  align="left">					
-		<p>... the two most important properties of generating functions are the following</p>	
-		\[
-			\color{red}{\boxed{\color{white}{
-			\mathbb{E}[k] = \langle n\rangle = \left.\frac{\mathrm{d}g}{\mathrm{d}x}\right|_{x=1} = g'(1)
-			}}}
-		\]
-		<p>We can use this property to work out the mean properties of a random network</p>
-		\[
-			\color{red}{\boxed{\color{white}{
-			\begin{align*}
-			\mathrm{Var}[k] = \langle (k-\langle k\rangle)^2\rangle &= \left.\frac{\mathrm{d}^2g}{\mathrm{d}x^2}\right|_{x=1}
-			+\left.\frac{\mathrm{d}g}{\mathrm{d}x}\right|_{x=1}\left(1-\left.\frac{\mathrm{d}g}{\mathrm{d}x}\right|_{x=1}\right)\\
-			& \\&=g''(1)+g'(1)(1-g'(1))
-			\end{align*} 
-			}}}			
-		\]
-		<p>And the standard deviation of these properties</p>
-		</section>
-										
-	</section>
-	
-	<section>
-	
-		<section  align="left">	
-		<h3>Example 4.2</h3>	
-		<leftSide style="width:40%;text-align:center">
-		<img style="margin:0px;padding:0px"				
-			height="250" src="figures/Ex4p2.png">		
-		</leftSide>
-		
-		<rightSide style="width:60%;text-align:left">	
-		<font size="4">	
-		<p>The degree distribution is</p>
-		\[
-		p_0 = 0, ~p_1 = \frac{1}{4}, ~p_2 = \frac{1}{2}, ~p_3 = \frac{1}{4}, ~p_k = 0, ~k\geq 4
-		\]
-		<p>Thus the generating function is</p>
-		\[
-		 g(x)=\frac{x}{4} +\frac{x^2}{2} + \frac{x^3}{4}
-		\]		
-		</rightSide>
-		</font>
-		<span class="fragment fade-in">
-		<font size="4">
-		<p>Note that</p>
-		\[
-		\color{red}{\boxed{\color{white}{
-			g(1) = \frac{1}{4} + \frac{1}{2} + \frac{1}{4} = 1}}} \qquad \color{white}{\left(\sum_i p_i = 1~ \text{i.e. probability distribution}\right)}
-		\]
-		and
-		\[
-		\begin{align*}
-		g'(x) &= \frac{1}{4} +x + \frac{3}{4}x^2\\
-		g''(x)&= 1+\frac{3}{2}x
-		\end{align*}
-		\]
-		<font style="color:#00FF00">We need these to work out the mean and variance of the network degree</font>
-		</font>
-		</span>
-		
-			
-		</section>
-		
-		<section  align="left">	
-		<h3>Example 4.2 (ctd)</h3>	
-		<font size="5">
-		<p>Since </p>
-		\[
-			\begin{align*}
-			g'(x) &= \frac{1}{4} +x + \frac{3}{4}x^2\\
-			g''(x)&= 1+\frac{3}{2}x
-			\end{align*}
-		\]	
-		<p>we have that</p>
-		\[
-		\langle k\rangle = g'(1) = \frac{1}{4} + 1 + \frac{3}{4}
-		\]
-		</font>
-		<span class="fragment fade-in">
-		<font size="5">
-		<p>and</p>
-		\[
-		\begin{align*}
-		\mathrm{Var}(k) = \sigma^2_k&=g''(1)+g'(1)(1-g'(1))\\
-		&=1+\frac{3}{2}+2(1-2)\\
-		&= 0.5
-		\end{align*}
-		\]
-		<p style="color:#00FF00">Check this!</p>	
-		</font>
-		</span>
-		
-		<img style="margin:0px;padding:0px;position:absolute;top:100px;left:700px"				
-				height="175" src="figures/Ex4p2.png">
-		</section>	
-		
-		
-	</section>
-			
-	<section>
-		<h2 style="color:#00FF00">Lecture 4 Review</h2>
-		<br>				
-		<ul>						
-			<li>In this lecture we covered</li>
-				<ul>
-					<li>Network models</li>
-					<li>ER networks</li>																	
-					<li>Generating functions</li>
-				</ul><br>
-			<li>After this lecture you should</li>
-				<ul>
-					<li>Have an understanding of what an ER network is, and know how to compute basic statistics</li>						
-					<li>Be able to use generating functions to compute basic statistics for an ER network</li>					
-				</ul><br>					
-		</ul>			
-	</section>
-						
-		</div>
-	</div>
+for i in range(3):
+    p = p_values[i]
+    net = nx.erdos_renyi_graph(n, p, seed=1)
+    degrees = [d for node, d in net.degree()]            # the n degrees
+    k, counts = np.unique(degrees, return_counts=True)  # how often each k occurs
+    plt.subplot(1, 3, i + 1)
+    plt.bar(k, counts / n)                               # fraction of nodes, p_k
+    plt.title("p = " + str(p))
+    plt.xlabel("degree k")
 
-	<script src="dist/reveal.js"></script>
-	<script src="plugin/notes/notes.js"></script>
-	<script src="plugin/markdown/markdown.js"></script>
-	<script src="plugin/highlight/highlight.js"></script>
-	<script>
-		// More info about initialization & config:
-		// - https://revealjs.com/initialization/
-		// - https://revealjs.com/config/
-		Reveal.initialize({
-			hash: true,
-				// Learn about plugins: https://revealjs.com/plugins/
-			plugins: [ RevealMarkdown, RevealHighlight, RevealNotes ]
-		});
-	</script>
-          <script src="plugin/math/math.js"></script>
-          <script>
-            Reveal.initialize({ plugins:[ RevealMath.MathJax3] });
-          </script>
+plt.show()
+</code></pre>
+    </div>
+    <aside class="notes">Line 8 builds a list of the degrees (a "list comprehension": read it as "d for each node and its degree d"). Line 9 replaces the original histogram, whose 30 bins did not line up with whole-number degrees and gave spiky bars. Same idea as the bar chart in Jupyter book 1.2.</aside>
+  </section>
+
+  <section>
+    <h3>Degree distributions for the three ER networks</h3>
+    <figure>
+      <img src="figures/svg/TMBL4-er-degrees.svg" style="width:100%;height:auto;max-height:340px"
+           alt="Three bar charts of the fraction of nodes with each degree for ER networks with n = 1000. With p = 0.01 the bars peak near degree 10; with p = 0.05 near 50; with p = 0.1 near 100. Each is a single hump, wider as p increases.">
+    </figure>
+    <p class="fragment">Each peak sits at $\langle k\rangle=(n-1)p\approx 10,\ 50,\ 100$: property (2) again.</p>
+  </section>
+
+  <section>
+    <h3>Comparing with the binomial and Poisson distributions</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Sample, then draw the two formulas on top</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1|3-8|10-12|13-15" data-snippet="s4_compare">
+from scipy.stats import binom, poisson
+
+n = 1000
+p = 0.1
+net = nx.erdos_renyi_graph(n, p, seed=1)
+degrees = [d for node, d in net.degree()]
+k, counts = np.unique(degrees, return_counts=True)
+plt.bar(k, counts / n, color="lightgray", label="one sampled network")
+
+ks = np.arange(60, 141)
+plt.plot(ks, binom.pmf(ks, n - 1, p), "-", label="binomial Bi(n-1, p)")
+plt.plot(ks, poisson.pmf(ks, (n - 1) * p), "--", label="Poisson Po((n-1)p)")
+plt.xlabel("degree k")
+plt.legend()
+plt.show()
+</code></pre>
+    </div>
+    <aside class="notes">scipy.stats supplies the two probability mass functions (pmf). Corrected: the Poisson rate is (n-1)p, not np. binom.pmf(ks, n - 1, p) is the boxed P(k) formula.</aside>
+  </section>
+
+  <section>
+    <h3>Comparing empirical and theoretical degree distributions</h3>
+    <figure>
+      <img src="figures/svg/TMBL4-er-bin-poisson.svg" style="width:auto;height:330px;max-width:100%"
+           alt="Bar chart of the degree distribution of one ER network with n = 1000 and p = 0.1, peaking near degree 100, with the binomial curve (solid) and the Poisson curve (dashed) on top. Both curves follow the bars; the Poisson curve is slightly lower and wider than the binomial.">
+    </figure>
+    <ul>
+      <li class="fragment">The binomial curve fits the sampled network well: it is the exact distribution.</li>
+      <li class="fragment">The Poisson curve is a little <strong>wider</strong>: variance $(n-1)p=99.9$ against $(n-1)p(1-p)=89.9$. Here $p=0.1$ is not small, so the Poisson approximation is only rough.</li>
+    </ul>
+  </section>
+</section>
+
+<!-- ===================================================== Agenda 3 -->
+<section class="agenda-slide">
+  <h2>Lecture 4</h2>
+  <ul class="agenda">
+    <li class="done">Network models</li>
+    <li class="done">ER random graphs</li>
+    <li class="current">Using generating functions to study ER networks</li>
+  </ul>
+</section>
+
+<!-- ===================================================== Generating functions (vertical stack) -->
+<section>
+  <section>
+    <h3>Using generating functions to study ER networks</h3>
+    <p>Many properties of random networks can be easily understood via the use of <strong>generating functions</strong>.</p>
+    <div class="box definition">
+      <span class="box-title" role="heading" aria-level="4">Generating function</span>
+      <p>Given a discrete probability distribution $P(k)$, its generating function is</p>
+      \[ g(x) = \sum_{k=0}^\infty P(k)x^k \]
+    </div>
+    <p>For our purposes …</p>
+  </section>
+
+  <section>
+    <h3>Mean and variance from $g$</h3>
+    <p>… the two most important properties of generating functions are the following.</p>
+    \[ \answer{\mathbb{E}[k] = \langle k\rangle = \left.\frac{\mathrm{d}g}{\mathrm{d}x}\right|_{x=1} = g'(1)} \]
+    <p>We can use this property to work out the mean properties of a random network.</p>
+    \[ \answer{\mathrm{Var}[k] = \langle (k-\langle k\rangle)^2\rangle = \left.\frac{\mathrm{d}^2g}{\mathrm{d}x^2}\right|_{x=1}
+       +\left.\frac{\mathrm{d}g}{\mathrm{d}x}\right|_{x=1}\left(1-\left.\frac{\mathrm{d}g}{\mathrm{d}x}\right|_{x=1}\right) =g''(1)+g'(1)\bigl(1-g'(1)\bigr)} \]
+    <p>and hence the standard deviation $\sigma_k=\sqrt{\mathrm{Var}[k]}$.</p>
+    <aside class="notes">Corrected: E[k] was written as the expected value of n. Why it works: g'(1) = sum k P(k) = E[k]; g''(1) = sum k(k-1) P(k) = E[k^2] - E[k].</aside>
+  </section>
+</section>
+
+<!-- ===================================================== Example 4.2 (vertical stack) -->
+<section>
+  <section class="dense">
+    <div class="cols wide-left">
+      <div class="box example">
+        <span class="box-title" role="heading" aria-level="3">Example 4.2</span>
+        <p>The degree distribution is</p>
+        \[ p_0 = 0, ~p_1 = \frac{1}{4}, ~p_2 = \frac{1}{2}, ~p_3 = \frac{1}{4}, ~p_k = 0, ~k\geq 4 \]
+        <p>Thus the generating function is</p>
+        \[ g(x)=\frac{x}{4} +\frac{x^2}{2} + \frac{x^3}{4} \]
+      </div>
+      <figure>
+        <img src="figures/svg/TMBL4-ex42.svg" style="height:230px;width:auto"
+             alt="A network on four nodes with edges 1–2, 1–3, 2–3 and 2–4: a triangle on nodes 1, 2, 3 with node 4 attached to node 2.">
+      </figure>
+    </div>
+    <div class="fragment">
+      <p>Note that</p>
+      \[ \answer{g(1) = \frac{1}{4} + \frac{1}{2} + \frac{1}{4} = 1} \qquad \left(\textstyle\sum_i p_i = 1,~ \text{i.e. a probability distribution}\right) \]
+      <p>and</p>
+      \[ g'(x) = \frac{1}{4} +x + \frac{3}{4}x^2, \qquad g''(x)= 1+\frac{3}{2}x \]
+      <p class="accent">We need these to work out the mean and variance of the network degree.</p>
+    </div>
+  </section>
+
+  <section class="dense">
+    <div class="cols wide-left">
+      <div>
+        <h3>Example 4.2 (ctd)</h3>
+        <p>Since</p>
+        \[ g'(x) = \frac{1}{4} +x + \frac{3}{4}x^2, \qquad g''(x)= 1+\frac{3}{2}x \]
+        <p>we have that</p>
+        \[ \langle k\rangle = g'(1) = \frac{1}{4} + 1 + \frac{3}{4} = \answer{2} \]
+      </div>
+      <figure>
+        <img src="figures/svg/TMBL4-ex42.svg" style="height:200px;width:auto"
+             alt="The same four-node network: a triangle on nodes 1, 2, 3 with node 4 attached to node 2.">
+      </figure>
+    </div>
+    <div class="fragment">
+      <p>and</p>
+      \[ \begin{aligned} \mathrm{Var}(k) = \sigma^2_k&amp;=g''(1)+g'(1)(1-g'(1))\\ &amp;=1+\frac{3}{2}+2(1-2) = \answer{0.5} \end{aligned} \]
+      <p class="accent">Check this!</p>
+    </div>
+    <div class="fragment">
+      <p><strong>Check:</strong> the degrees are $k_1=2,\ k_2=3,\ k_3=2,\ k_4=1$, so
+        $\langle k\rangle=\frac{2+3+2+1}{4}=2$ and
+        $\mathrm{Var}(k)=\frac{0^2+1^2+0^2+1^2}{4}=\frac{1}{2}$, as above.</p>
+    </div>
+    <aside class="notes">Corrected: "= 2" was missing from the mean. The hand check (degrees 2, 3, 2, 1) is now the last fragment, NEW and optional (2026-12-15); it was only in these notes. The next (optional) slide does the same check in Python.</aside>
+  </section>
+
+  <!-- NEW: Check it in Python -->
+  <section>
+    <h3>Check it in Python: Example 4.2</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-2|4|5-7" data-snippet="s5_example42">
+net = nx.Graph()
+net.add_edges_from([(1, 2), (1, 3), (2, 3), (2, 4)])   # the network in Example 4.2
+
+degrees = [d for node, d in net.degree()]
+print(degrees)            # degree of nodes 1, 2, 3, 4
+print(np.mean(degrees))   # &lt;k&gt;: compare with g'(1)
+print(np.var(degrees))    # Var(k): compare with g''(1) + g'(1)(1 - g'(1))
+</code></pre>
+    </div>
+    <div class="fragment">
+      <p class="output-label">Output</p>
+<pre class="output" data-snippet="s5_example42">[2, 3, 2, 1]
+2.0
+0.5</pre>
+      <p>The same answers as the generating function: $\langle k\rangle = 2$, $\mathrm{Var}(k) = 0.5$.</p>
+    </div>
+    <aside class="notes">NEW, optional. Building a network from an edge list is how the Jupyter book starts (1.1). np.var divides by n, which is what we want here: the distribution is over the 4 nodes.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== NEW: quick check -->
+<section class="dense">
+  <div class="box check">
+    <span class="box-title" role="heading" aria-level="3">Quick check (4 minutes)</span>
+    <p>(a) An ER network has $n=101$ and $p=0.05$. What are $\langle k\rangle$ and $\langle m\rangle$?</p>
+    <p>(b) Half the nodes of a network have degree 1 and half have degree 3. Write down $g(x)$ and use it to find $\langle k\rangle$ and $\mathrm{Var}(k)$.</p>
+    <p>(c) A real network has $n=1000$, $\langle k\rangle=10$ and $\langle C\rangle=0.3$. Is its clustering 'large'?</p>
+  </div>
+  <div class="fragment">
+    <p><strong>Answers.</strong> (a) $\langle k\rangle=100\times0.05=5$; $\ \langle m\rangle=\frac{101\times100\times0.05}{2}=252.5$.
+    (b) $g(x)=\frac{x+x^3}{2}$, $g'(1)=2$, $g''(1)=3$, so $\langle k\rangle=2$ and $\mathrm{Var}(k)=3+2(1-2)=1$ (check: degrees $1,3$ are each $1$ from the mean).
+    (c) A comparable ER network has $p=\frac{10}{999}\approx0.01$, so $\langle C_\mathrm{rand}\rangle\approx0.01$ and $\frac{0.3}{0.01}=30\gg1$: yes.</p>
+  </div>
+  <aside class="notes">NEW, optional. Avoids Problem Sheet 4 (binomial and exponential generating functions, n = 2000, ring lattice, characteristic polynomial).</aside>
+</section>
+
+<!-- ===================================================== NEW: common mistakes -->
+<section class="dense">
+  <h3>Common mistakes</h3>
+  <div class="cols even" style="align-items:start">
+    <div class="box key">
+      <span class="box-title" role="heading" aria-level="4">Common mistakes</span>
+      <ul>
+        <li>Writing $\langle k\rangle=np$: each node can link to $n-1$ others, so $\langle k\rangle=(n-1)p$.</li>
+        <li>Treating $G(n,p)$ as one network: it is an ensemble, and one sample only approximates the expected values.</li>
+        <li>Using the Poisson approximation when $p$ is not small (see the $p=0.1$ plot).</li>
+        <li>Taking $\mathrm{Var}(k)=g''(1)$: it is $g''(1)+g'(1)-g'(1)^2$.</li>
+      </ul>
+    </div>
+    <div class="box check">
+      <span class="box-title" role="heading" aria-level="4">Sanity checks</span>
+      <ul>
+        <li>$g(1)$ must equal $1$.</li>
+        <li>$g'(1)$ must equal the mean degree you get by averaging the degrees directly.</li>
+        <li>$0\le\langle C\rangle\le1$ and $\mathrm{Var}(k)\ge0$.</li>
+        <li>Python is case-sensitive and uses indentation: <code>Plt</code> is not <code>plt</code>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== Review -->
+<section class="review">
+  <h2>Lecture 4 Review</h2>
+  <ul>
+    <li>In this lecture we covered
+      <ul>
+        <li>Network models</li>
+        <li>ER networks</li>
+        <li>Generating functions</li>
+      </ul>
+    </li>
+    <li>After this lecture you should
+      <ul>
+        <li>Have an understanding of what an ER network is, and know how to compute basic statistics</li>
+        <li>Be able to use generating functions to compute basic statistics for an ER network</li>
+      </ul>
+    </li>
+  </ul>
+  <p class="small muted">Practise: Problem Sheet 4, Q1–Q3 · Seminar: <a href="https://jjcrofts77.github.io/TMB-MATH34041/content/notebooks/Chapter2/RandomGraphs.html">Jupyter book 2.1, Random graphs</a></p>
+  <aside class="notes">Review unchanged (word for word).</aside>
+</section>
+
+</div>
+</div>
+
+<script src="dist/reveal.js"></script>
+<script src="plugin/notes/notes.js"></script>
+<script src="plugin/highlight/highlight.js"></script>
+<script src="plugin/math/math.js"></script>
+<script>
+  Reveal.initialize({
+    width: 1280,
+    height: 720,
+    hash: true,
+    slideNumber: 'c/t',
+    center: false,
+    transition: 'fade',
+    transitionSpeed: 'fast',
+    mathjax3: {
+      mathjax: 'plugin/math/mathjax/tex-mml-chtml.js',   // local copy: works offline
+      tex: {
+        macros: {
+          // boxed final answer
+          answer: ['\\bbox[4px,border:2px solid navy]{#1}', 1]   // named colour: MathJax reads '#' as a parameter and splits options on commas
+        }
+      }
+    },
+    plugins: [ RevealMath.MathJax3, RevealHighlight, RevealNotes ]
+  });
+</script>
 </body>
-
 </html>
-
-
-
-

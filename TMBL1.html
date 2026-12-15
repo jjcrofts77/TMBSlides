@@ -1,524 +1,695 @@
 <!DOCTYPE html>
-<html>
+<!--
+  Restyled Lecture 1 (introductory slides; complex networks in biology), December 2026.
+  Lab template (tmb-teaching.css) plus "Check it in Python" boxes (lab meeting 2026-12-14, GP-008), as in TMBL4-7.
+  Original in ../archive-2026-12-14-TMBL1-before-restyle.zip; also in Dropbox version history.
+  New teaching material is marked NEW; every NEW slide is optional and can be skipped. Review slide unchanged.
+  Also fixes: whole deck was reveal.js 3.2.0 with head.min.js and MathJax 2 from the retired cdn.mathjax.org
+  (so no maths rendered offline or online); unterminated style="..." on the PPI image (original lines 337-338: the
+  image never showed); stray </section> (340) and </div></div> after the script (515-516); <span> wrapped round
+  <li> items; h2 closed by </h3> (lines 208, 414, 423, 433); neon green and white-on-white links; <font> tags;
+  empty <title>; zoom blocked; no alt text. MathJax is now local.
+
+  Corrections (please check):
+    1. "Networks can be directed or undirected, depending upon whether the interaction ... proceeds in both directions
+       or in only one of them, respectively": "respectively" paired directed with both directions. Now "undirected or
+       directed ... both directions or only one, respectively".
+    2. "Networks having no cycles are termed trees" -> connected networks with no cycles (an acyclic network that is
+       not connected is a forest).
+    3. ">10^11 neurons in a human brain" -> about 10^11 (current estimate about 8.6 x 10^10; the neural-modelling slide
+       already says "approximately 100 billion").
+    4. Dangling bullet "The simplest property" (original line 296, nothing follows it) moved to the speaker notes.
+    5. KEGG link http://www.genome.ad.jp/kegg/kegg2.html is dead -> https://www.genome.jp/kegg/ .
+    6. Typos: "this is were" -> where; "mechanisitic"; "U ALon" -> U Alon; Barabasi -> Barabási; "Bakers's";
+       "Nermatode"; "C.elegans", "C. elegan" -> C. elegans; "Drosphila" (twice); "Alzhiemer's"; "neruons";
+       "Topics in Maths Bio L1" agenda heading made the same as the others.
+    Flags only (not changed): timetable, room and office hour (please update for this year); "10^4 types of proteins
+    in an organism"; Drosophila "lifespan ~ 70 days" (temperature dependent; often quoted as 60-80 days).
+  Figures: Motifs, Weights, Connectivity, TreesVsCycles and ToyNets (diagrams on white with neon labels) redrawn as SVG;
+  the toy-network figure is made by the NEW Python slide (one example per family instead of three sizes; please
+  check); ZoomBioChemPaths.png copied without its red frame to figures/tmbl1/. Photos and data figures unchanged.
+  NEW: "Python in this module" (seminars, Colab, Jupyter book Chapter 0; reading-Python notes for MATLAB users: lab
+  item B, needs the module leader's approval); two "Check it in Python" boxes and one "how the figure was made";
+  history: Euler and the Königsberg bridges (portrait public domain, credit on the slide); portraits of Watts, Strogatz, Barabási
+  and Alon on the milestones slide (added 2026-12-15; credits on the slide and in figures/portraits/CREDITS.md); quick check; common mistakes.
+  Code: ../scripts/tmbl1/*.py. Figures and checks: ../scripts/makefigs_tmbl1.py (--check confirms that the code and
+  output shown here match the tested files).
+-->
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
-  <title></title>
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta
-    name="apple-mobile-web-app-status-bar-style"
-    content="black-translucent" />
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <link rel="stylesheet" href="reveal.js/css/reveal.css"/>
-  <link rel="stylesheet" href="reveal.js/css/theme/simple.css" id="theme">
-  <link rel="stylesheet" href="main.css">
+  <title>Topics in Mathematical Biology, Lecture 1: Introduction: networks in biology</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="dist/reset.css">
+  <link rel="stylesheet" href="dist/reveal.css">
+  <link rel="stylesheet" href="dist/theme/white.css">
+  <link rel="stylesheet" href="tmb-teaching.css">
+  <style>
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.8em; margin-top: 0.6em; }
+    .info-grid .box { margin: 0; }
+    .pic-row { display: flex; justify-content: center; align-items: flex-end; gap: 1.2em; }
+    .pic-row img { margin: 0; }
+  </style>
 </head>
 <body>
+<div class="reveal">
+<div class="slides">
 
- <div class="reveal">
-    <div class="slides">
-      <!-- ################################################### -->
-      <!-- ################################################### -->
-      <!-- ################################################### -->
-      <!-- ################################################### -->
-      <!-- ################################################### -->
-      <!-- ################################################### -->
-      <!-- ################################################### -->
-      <!-- ################################################### -->
-      <section>
-        <h1>Topics in Mathematical Biology</h1>
-        <h2>Lecture 1</h2>
-        <p style="font-size:48px; color: #00FF00">Jonathan Crofts</p>        
-        <p style="color: #00FF00">Nottingham Trent University</p>
-      </section>
-	  <!-- ################################################### -->
-      <!-- ################################################### -->
-      <section align="left">
-		<h1>Topics in Maths Bio L1</h1>
-		<br>
-				
-		<ul>
-			<span style="color: #00FF00"> <li>Introductory slides</li></span>
-			<br>
-			<li>Complex Networks in Biology</li>				
-		</ul>
-		
-	</section>
-    <!-- ################################################### -->
-    <!-- ################################################### -->
-	<section>
-		<h3><b>Course Information</b></h3>
-	<font size="6">
-	<p style="border-width:2px; border-style:solid; border-color:white; padding: .5em;">
-	Lecturer: Dr Jonathan Crofts<br>
-	MAE: Room 303<br>
-	Email: jonathan.crofts@ntu.ac.uk
-	</p>
-	
-	<h3><b>Timetable</b></h3>
-	<p style="border-width:2px; border-style:solid; border-color:white; padding: .5em;">
-	Lecture: 11-12, Wednesday ABK 111<br>	
-	Computer Lab: 12-13, Wednesday ABK 106<br>				
-	</p>
-				
-	<h3><b>Office hours</b></h3>
-	<p style="border-width:2px; border-style:solid; border-color:white; padding: .5em;">
-	9:00-10:00 Monday
-	</p>
-	</font>
-	</section>
-			
-	<section align=left>
-	<h2><b>Module content</b></h2>
-	<br>
-	
-	<ul>
-		<li><b>Introduction and basic concepts</b></li>
-		<ul>
-			<li>Basic graph theory</li>
-			<li>Adjacency relations</li>
-			<li>Network measures</li>
-		</ul><br>
-		<span class = "fragment fade-in">
-		<li><b>Network models</b></li>
-		<ul>
-			<li>Random graphs</li>
-			<li>Small-world networks</li>
-		</ul><br>	
-		</span>
-		<span class = "fragment fade-in">
-		<li> <b>Summary statistics</b></li>
-		<ul>
-			<li>Centrality measures</li>
-			<li>Modularity</li>
-		</ul>
-		</span>
-	</ul>
-	
-	</section>
-	
-	<section>
-	<h3 ><b>Reading list</b></h3>
-								
-	<ul>		
-		<li>You will probably not need to buy a book for this module as <a href="https://jjcrofts77.github.io/TMB-MATH34041/intro.html#" target="_blank" style="color: #00FF00">notes</a> are provided, as well 
-		as supplementary material during seminars and via the <a href="https://now.ntu.ac.uk/" target="_blank" style="color: #00FF00">University's virtual learning service</a>
-		</li>
-		<br>
-		<span  class = "fragment fade-in">
-		<li>However, the following books cover most of the material to be presented as well as providing a good basis for additional reading and learning</li>	<br>				
-					
-		<ul>
-			<li>Estrada E. (2012), <a href="https://academic.oup.com/book/12738" target="_blank" style="color: white">The structure of complex networks: theory and applications </a></li>
-			<li>Newman M. (2010), <a href="https://academic.oup.com/book/27303" target="_blank" style="color: white">Networks: an introduction</a></li>
-			<li>Buchanan M. (2010), <a href="https://www.cambridge.org/core/books/networks-in-cell-biology/30BDF60A4D3B80677B0B031CDB7B1E36" target="_blank" style="color: white">Networks in cell biology</a></li>
-			<li>Zinoviev D. (2018), <a href="https://www.amazon.co.uk/Complex-Network-Analysis-Python-Zinoviev/dp/1680502697" target="_blank" style="color: white">Complex network analysis in Python: recognise-construct-visualise-interpret</a></li>
-		</ul></span>
-	</ul>
-			
-	</section>
-	
-	<section>
-	<h3><b>Assessment</b></h3>	
-	<ul>
-		<li>The module consists of two elements</li><br>
-		<ul>
-			<li>Element 1: Differential Equations in Biology</li> 
-			<ul>
-				<li>January exam (50%)</li>
-			</ul><br>
-			<li>Element 2: Networks in Biology</li> 
-			<ul>
-				<li>Coursework (50%)</li>
-			</ul>
-		</ul>
-		
-		<br>
-		<span  class = "fragment fade-in">
-		<li>See <a href="https://now.ntu.ac.uk/" target="_blank" style="color: #00FF00">NOW</a> for assessment details</li>			<br>		</span>
-		<li class = "fragment fade-in">Seminars are absolutely vital for high attainment in this course as this is were we will learn Python</li><br></span>
-		<li class = "fragment fade-in">GOOD LUCK!!!</li>							
-		</ul>
-		</span>
-				
-	</section>
-			
-	<section align="left">
-	<h1>Topics in Mathematical Biology L1</h1>
-	<br>
-				
-	<ul>
-		<li>Introductory slides</li>
-		<br>
-		<span style="color: #00FF00"> <li>Complex Networks in Biology</li></span>				
-	</ul>
-	</section>
-			
-	<!--slide 1-->
-	<section align="left">
-	<h2>What passes for a complex network?</h2>
-	<br>
-			
-	<ul>
-		<li>Complex networks are large (in node number)</li>
-		<li>Complex networks are sparse (low edge to node ratio)</li>
-		<li>Complex networks are usually dynamic and evolving</li>
-		<li>Complex networks can be social, economic, natural, informational, ... </li>
-		<li style="color:#00FF00">Our focus will be on biological networks</li>		
-	</ul>
-	<br><br>
-	<span class="fragment fade-in">
-	<ul>
-		<li>Isn't this just a graph?</li>
-		<ul>
-			<li>Yes, but the emphasis is on data and mechanisitic explanations...</li>
-		</ul>
-	</ul>
-	</span>	
-			
-	</section>
-			
-	<section>
-		<!--slide 2-->
-		<section align="left">
-		<h2>What is a Network?</h2>
-		<br>
-			
-		<ul>
-			<li>Network is a mathematical structure composed of points connected by lines</li>
-			<br>
-			\begin{align*}
-				\text{Network Theory} \qquad&\longleftrightarrow\qquad \text{Graph Theory}\\
-				\text{Network} \qquad&\longleftrightarrow\qquad \text{Graph}\\
-				\text{Nodes} \qquad&\longleftrightarrow\qquad \text{Vertices}\\
-				\text{Links} \qquad&\longleftrightarrow\qquad \text{Edges (Lines)}\\
-			\end{align*}
-		</ul>
-			
-		<br><br>
-		<p>A network can be built for any functional system</p>
-		\[
-			\text{System Vs Parts} \qquad = \qquad \text{Networks Vs Nodes}
-		\]
-		</section>
-	
-		<!--slide 3-->
-		<section align="left">
-		<h2>Networks can be directed</h3>
-		<ul> 
-			<li>Networks can be <em style ="color:#00FF00">directed</em> or <em style ="color:#00FF00">undirected</em>, 
-			depending upon whether the interaction between two neighbouring nodes proceeds in both directions or in 
-			only one of them, respectively</li>
-			
-			<img style="margin:0px;padding:25px" height="150" src="figures/Motifs.png">
-			
-			<span class="fragment fade-in">
-			<li>The specificity of network nodes and links can be quantitatively characterised by 
-			<em style ="color:#00FF00">weights</em></li>
-			
-			<img style="margin:0px;padding:25px" height="150" src="figures/Weights.png">
-			</span>
-		</ul>
-		
-		</section>
-	
-		<!--slide 4-->
-		<section align="left">
-		<h2>Networks can be connected</h2>
-		<ul> 
-			<li>A network can be <em style ="color:#00FF00">connected</em> (presented by a single component) or 
-			<em style ="color:#00FF00">disconnected</em> (presented by several disjoint components)</li>
-			
-			<img style="margin:0px;padding:25px" height="150" src="figures/Connectivity.png">
-			
-			<span class="fragment fade-in">
-			<li>Networks having no cycles are termed <em style ="color:#00FF00">trees</em>. The more cycles the 
-			network has, the more complex it is.</li>
-			
-			<img style="margin:0px;padding:25px" height="150" src="figures/TreesVsCycles.png">
-			</span>
-		</ul>
-		</section>
-	</section>
-	
-	<!--slide 5-->
-	<section align="left">
-	<h2>Simple network models</h2>
-	
-	<img style="margin:0px;padding:50px" height="450" src="figures/ToyNets.png">
-	
-	</section>
-	
-	
-	<section>
-		<!--slide 6-->
-		<section align="left">
-		<h2>Historical perspective</h2>
-		<ul>
-			<li>Systems approach: thinking about networks</li><br>
-			<ul>
-				<li>The focus moves from elements to their interactions</li>
-				<li>To a certain degree, the structural details of each element become less important than the 
-				network of interactions</li>
-				<li>Some system properties, such as robustness, fragility, modularity, hierarchy, evolvability,
-				redundancy (and others) can be better understood through a network approach</li>
-			</ul>
-			<br>
-			<span class="fragment fade-in">
-			<li>Some milestones:</li><br>
-			<ul>
-				<li>1998: Small-world networks (D Watts and S Strogatz)</li>
-				<li>1999: Scale-free networks (R Albert and AL Barabasi)</li>
-				<li>2002: Network motifs (U ALon)</li>
-			</ul>
-			</span>
-		</ul>
-		</section>
-		
-		<!--slide 7-->
-		<section align="left">
-		<h2>Networks in complex systems</h2>
-		<ul>
-			<li>Complex systems</li>
-			<ul>
-				<li>Large number of interacting components</li>
-				<li>All components and/or interactions are different from each other</li>
-				<li>Paradigms:</li>
-				<ul>
-					<li>$10^4$ types of proteins in an organism</li>
-					<li>$>10^6$ routers in the internet</li>
-					<li>$>10^9$ web pages in the WWW</li>
-					<li>$>10^{11}$ neurons in a human brain</li>
-				</ul>
-			</ul><br>
-			
-			<li>The simplest property</li><br>
-			
-			<li>Complex networks are the backbone for complex dynamical systems</li>
-		</ul>
-		</section>
-		<!--slide 8-->
-		<section align="left">
-		<h2>Why study the topology of networks?</h2><br>
-		<ul>
-			<li>Lots of easily available data</li>
-			<li>Large networks may contain information about basic design principles and/or evolutionary 
-			history of complex systems</li><br>
-		</ul>
-		<span class="fragment fade-in">
-		<br>
-		<ul>
-			<li>This is similar to paleontology:
-			<ul>
-				<li>learning about an animal from its skeleton</li>
-			</ul>
-		</ul>
-		
-		<img style="margin:0px;padding:50px" height="275" src="figures/Dino.png">
-		</span>
-		</section>
-	</section>
-	
-	<!--slide 9-->
-	<section align="left">
-	<h2>Examples of biological networks</h2>
-	<ul>
-		<li style="color: #00FF00">Biological systems represented as networks</li><br>
-		<ul>
-			<li>Protein-protein interaction networks</li>
-			<li class="fragment fade-in">Gene regulation networks</li>
-			<li class="fragment fade-in">Gene co-expression networks</li>
-			<li class="fragment fade-in">Metabolic pathways</li>
-			<li class="fragment fade-in">The food web</li>
-			<li class="fragment fade-in">Neural networks</li>
-		</ul>
-	</ul>
-	<img style="margin:0px;padding:20px;
-			height="350" src="figures/PPINet.jpg">
-		</section>
-	</section>
-	
+<section class="title-slide">
+  <h1>Topics in Mathematical Biology</h1>
+  <p class="module-code">MATH34041</p>
+  <p class="lecture">Lecture 1: Introduction: networks in biology</p>
+  <p class="who">Jonathan Crofts<br>Nottingham Trent University</p>
+  <aside class="notes">
+    NEW and optional: "Python in this module", two "Check it in Python" boxes, how the toy-network figure was made,
+    Euler and the Königsberg bridges, the quick check and the common mistakes.
+  </aside>
+</section>
 
-	<section>
-		<!--slide 10-->
-		<section align="left">
-		<h2>Metabolic networks</h2>
-		<ul>
-			<li>Citric acid cycle</li>
-			<li>Metabolites participate in chemical reactions</li>
-		</ul>
-		<center>
-		<img height="450" style="margin:0px;padding:50px"  src="figures/CitricCycle.png"></center>
-		</section>
-		<!--slide 11-->
-		<section align="left">
-		<h2>Metabolic networks (ctd)</h2>
-		<p style="color:#00FF00">Biochemical pathways</p><br>
-		<img style="margin:0px;padding:0px" height="400" src="figures/BioChemPaths.png">
-		<img style="margin:0px;padding:0px" height="250" src="figures/ZoomBioChemPaths.png">
-		</section>
-		<!--slide 12-->
-		<section align="left">
-		<h2>Metabolic networks (ctd)</h2>
-		<p>Pathways can be turned into networks using databases such as the 
-		<a style="color:#00FF00" href="http://www.genome.ad.jp/kegg/kegg2.html">KEGG database</a></p>
-		<center>
-		<img style="margin:0px;padding:0px" height="500" src="figures/MetabolicNets.png"></center>
-		</section>
-	</section>
-	
-	
-	<section>
-		<!--slide 13-->
-		<section align="left">
-		<h2>Protein binding networks</h2>
-		<p>Two examples of protein interaction networks:</p>
-		<ul>
-			<li>Bakers's yeast (<em>S. cerevisiae</em>)</li>			
-			<li>Nermatode worm (<em>C.elegans</em>)</li>
-		</ul>
-		
-		<p style="color:#00FF00">Nodes are proteins and they are connected if they physically bind</p>
-		<center>
-		<img style="margin:0px;padding:25px" height="350" src="figures/BakersYeast.png">
-		<img style="margin:0px;padding:25px" height="350" src="figures/CeleganProtein.png"></center>
-		</section>
-		<!--slide 14-->
-		<section align="left">
-		<h2>Protein network of Drosphila</h2>
-		<center>
-		<img style="margin:0px;padding:5px" height="500" src="figures/DrosphilaProtein.jpg"></center>
-		<p style="color:#00FF00">The Drosophila fly is a model organism often used in studying aging diseases such as 
-		Alzhiemer's (lifespan ~ 70 days)</p>
-		</section>
-		<!--slide 15-->
-		<section align="left">
-		<h2>Protein communities</h2>
-		
-		<center>
-		<img style="margin:0px;padding:25px" height="350" src="figures/ProteinComms.jpg"></center>
-		
-		<ul>
-			<li>Matrix counting PPI interactions</li> 
-			<li>Groups of highly connected proteins evident</li>
-			<li>Suggests these proteins are `functionally connected'</li>
-		</ul>
-		</section>
-	</section>
-	
+<!-- ===================================================== Agenda 1 -->
+<section class="agenda-slide">
+  <h2>Lecture 1</h2>
+  <ul class="agenda">
+    <li class="current">Introductory slides</li>
+    <li>Complex networks in biology</li>
+  </ul>
+</section>
 
-	<section>
-		<!--slide 16-->
-		<section align="left">
-		<h2>Brain networks</h3>
-		<p>Neuronal network of the <em>C. elegan</em> worm</p>
-		
-		<p style="color:#00FF00">Nodes are neurons and connections mean two neurons are physically connected</p>
-		<center>
-		<img style="margin:0px;padding:0px" height="450" src="figures/CelegansNeuronal.png"></center>
-		</section>
-		<!--slide 17-->
-		<section align="left">
-		<h2>Brain networks</h3>
-		<ul>
-			<li>Modern MRI techniques allow us to construct network descriptions of the brain <em>in vivo</em></li>
-			<li style="color:#00FF00">Nodes are regions of the brain (neuronal ensembles) and connections are axon bundles connecting these regions</li>
-		</ul>
-		<center>
-		<img style="margin:0px;padding:25px" height="350" src="figures/HumanBrain.jpg"></center>
-		</section>		
-		<!--slide 18-->
-		<section align="left">
-		<h2>Neural modelling</h3>
-		<center>
-		<img style="margin:0px;padding:15px" height="250" src="figures/EEG.png"></center>
-		
-		<ul>
-			<li>There are approximately 100 billion neurons in the brain with each electrode measuring the average 
-			activity of 100s of thousands of neruons</li>
-			<span class="fragment fade-in">
-			<li>Brain dynamics can be modelled using <b>network models</b> of the form</li>			
-			<div align="center">
-			<textBox>																					
-			<p>										
-			\[
-				\frac{\mathrm{d}u_i}{\mathrm{d}t} = \frac{1}{\tau_i}\left(-u_i(t) + \sum_{j=1}^N w_{ij} f(u_j(t))\right)\quad i=1,\ldots, N
-			\]						
-			</p>
-			</div>
-			<li> $u_i$ is neural activity from the $i$th node and $w_{ij}$ is the connectivity matrix</li>
-			</span>
-		</ul>
-				
-		
-		</section>		
-	</section>
-			
-	<section>
-	<h2 style="color:#00FF00">Lecture 1 Review</h2>
-	<br>
-				
-	<ul>						
-		<li>In this lecture we covered</li>
-		<ul>
-			<li>Introductory slides</li>
-			<li>Complex networks in biology</li>						
-		</ul><br>
-		<li>After this lecture you should</li>
-		<ul>
-			<li>Have a basic understanding of what constitutes a complex network and how they can be used to model biological processes</li>						
-		</ul>					
-	</ul>			
-				
-	</section>
-	<!-- ################################################### -->
-	<!-- ################################################### -->
+<section>
+  <h3>Course information</h3>
+  <div class="info-grid">
+    <div class="box key">
+      <span class="box-title" role="heading" aria-level="4">Lecturer</span>
+      <p>Dr Jonathan Crofts<br>MAE: Room 303<br>Email: jonathan.crofts@ntu.ac.uk</p>
     </div>
- </div>
- <!-- ################################################### -->
- <!-- ################################################### -->
- <!-- ################################################### -->
- <!-- ################################################### -->
- <script src="reveal.js/lib/js/head.min.js"></script>
- <script src="reveal.js/js/reveal.js"></script>
- <script>
- // Full list of configuration options available here:
- // https://github.com/hakimel/reveal.js#configuration
-        Reveal.initialize({
-          // width: 960,
-          // height:700,
-          controls: true,
-          progress: true,
-          history: true,
-          center: true,
-          theme: Reveal.getQueryHash().theme, // available themes are in /css/theme
-          // default/cube/page/concave/zoom/linear/fade/none
-          transition: Reveal.getQueryHash().transition || 'slide',
+    <div class="box key">
+      <span class="box-title" role="heading" aria-level="4">Timetable</span>
+      <p>Lecture: 11–12, Wednesday ABK 111<br>Computer Lab: 12–13, Wednesday ABK 106</p>
+    </div>
+    <div class="box key">
+      <span class="box-title" role="heading" aria-level="4">Office hours</span>
+      <p>9:00–10:00 Monday</p>
+    </div>
+  </div>
+  <aside class="notes">Please check the room, times and office hour for this year.</aside>
+</section>
 
-          //// Optional libraries used to extend on reveal.js
-          dependencies: [
-            // { src: 'reveal.js/lib/js/classList.js', condition: function() { return !document.body.classList; } },
-            // { src: 'reveal.js/plugin/zoom-js/zoom.js', async: true, condition: function() { return !!document.body.classList; } },
-            { src: 'reveal.js/plugin/notes/notes.js', async: true, condition: function() { return !!document.body.classList; }},
-            { src: 'reveal.js/plugin/math/math.js', async: true }
-          ]
-        });
-        Reveal.configure({
-          keyboard: {
-            32: null // don't do anything when SPACE is pressed (i.e. disable a reveal.js default binding) document.body.style.cursor = 'none';
-          }
-        });
-        </script>
-		<!-- ################################################### -->
-        <!-- ################################################### -->
+<section>
+  <h3>Module content</h3>
+  <ul>
+    <li><strong>Introduction and basic concepts</strong>
+      <ul>
+        <li>Basic graph theory</li>
+        <li>Adjacency relations</li>
+        <li>Network measures</li>
+      </ul>
+    </li>
+    <li class="fragment"><strong>Network models</strong>
+      <ul>
+        <li>Random graphs</li>
+        <li>Small-world networks</li>
+      </ul>
+    </li>
+    <li class="fragment"><strong>Summary statistics</strong>
+      <ul>
+        <li>Centrality measures</li>
+        <li>Modularity</li>
+      </ul>
+    </li>
+  </ul>
+</section>
+
+<section>
+  <span class="notes-ref"><a href="https://jjcrofts77.github.io/TMB-MATH34041/intro.html">Notes: Introduction</a></span>
+  <h3>Reading list</h3>
+  <ul>
+    <li>You will probably not need to buy a book for this module as <a href="https://jjcrofts77.github.io/TMB-MATH34041/intro.html">notes</a> are provided, as well
+      as supplementary material during seminars and via the <a href="https://now.ntu.ac.uk/">University's virtual learning service</a></li>
+    <li class="fragment">However, the following books cover most of the material to be presented as well as providing a good basis for additional reading and learning
+      <ul>
+        <li>Estrada E. (2012), <a href="https://academic.oup.com/book/12738">The structure of complex networks: theory and applications</a></li>
+        <li>Newman M. (2010), <a href="https://academic.oup.com/book/27303">Networks: an introduction</a></li>
+        <li>Buchanan M. (2010), <a href="https://www.cambridge.org/core/books/networks-in-cell-biology/30BDF60A4D3B80677B0B031CDB7B1E36">Networks in cell biology</a></li>
+        <li>Zinoviev D. (2018), <a href="https://www.amazon.co.uk/Complex-Network-Analysis-Python-Zinoviev/dp/1680502697">Complex network analysis in Python: recognise-construct-visualise-interpret</a></li>
+      </ul>
+    </li>
+  </ul>
+</section>
+
+<section>
+  <h3>Assessment</h3>
+  <ul>
+    <li>The module consists of two elements
+      <ul>
+        <li>Element 1: Differential Equations in Biology
+          <ul><li>January exam (50%)</li></ul>
+        </li>
+        <li>Element 2: Networks in Biology
+          <ul><li>Coursework (50%)</li></ul>
+        </li>
+      </ul>
+    </li>
+    <li class="fragment">See <a href="https://now.ntu.ac.uk/">NOW</a> for assessment details</li>
+    <li class="fragment">Seminars are absolutely vital for high attainment in this course as this is where we will learn Python</li>
+    <li class="fragment">GOOD LUCK!!!</li>
+  </ul>
+</section>
+
+<!-- NEW: Python in this module -->
+<section class="dense">
+  <span class="notes-ref"><a href="https://jjcrofts77.github.io/TMB-MATH34041/content/notebooks/Chapter0/PythonBasics.html">Notes §0.1</a></span>
+  <h3>Python in this module</h3>
+  <ul>
+    <li>No Python experience is assumed. In the <strong>seminars</strong> you work through Chapter 0 of the <a href="https://jjcrofts77.github.io/TMB-MATH34041/intro.html">Jupyter book</a> in Google Colab: nothing to install.</li>
+    <li>In lectures you only need to <strong>read</strong> short pieces of code: "Check it in Python" boxes repeat a calculation we have just done by hand.</li>
+  </ul>
+  <div class="box code">
+    <span class="box-title" role="heading" aria-level="4">Every notebook starts with</span>
+    <pre><code class="language-python" data-trim data-snippet="s0_imports">
+import numpy as np                 # numbers, arrays and linear algebra
+import networkx as nx              # building and analysing networks
+import matplotlib.pyplot as plt    # plotting
+</code></pre>
+  </div>
+  <p class="small">Reading tips (especially if you know MATLAB): text after <code>#</code> is a comment; Python counts from <code>0</code>; indentation, not <code>end</code>, marks the inside of a loop; <code>A @ B</code> is matrix multiplication and <code>A.T</code> the transpose.</p>
+  <aside class="notes">NEW, optional (lab-meeting item B: please approve before use). The same three lines open every Jupyter book notebook; Chapter 0.3 introduces networkx.</aside>
+</section>
+
+<!-- ===================================================== Agenda 2 -->
+<section class="agenda-slide">
+  <h2>Lecture 1</h2>
+  <ul class="agenda">
+    <li class="done">Introductory slides</li>
+    <li class="current">Complex networks in biology</li>
+  </ul>
+</section>
+
+<section>
+  <h3>What passes for a complex network?</h3>
+  <ul>
+    <li>Complex networks are large (in node number)</li>
+    <li>Complex networks are sparse (low edge to node ratio)</li>
+    <li>Complex networks are usually dynamic and evolving</li>
+    <li>Complex networks can be social, economic, natural, informational, …</li>
+    <li class="accent">Our focus will be on biological networks</li>
+  </ul>
+  <ul class="fragment">
+    <li>Isn't this just a graph?
+      <ul><li>Yes, but the emphasis is on data and mechanistic explanations…</li></ul>
+    </li>
+  </ul>
+</section>
+
+<!-- ===================================================== What is a network (vertical stack) -->
+<section>
+  <section>
+    <span class="notes-ref"><a href="https://jjcrofts77.github.io/TMB-MATH34041/content/notebooks/Chapter1/Network.html">Notes §1.1</a></span>
+    <h3>What is a network?</h3>
+    <ul>
+      <li>Network is a mathematical structure composed of points connected by lines
+        \[ \begin{aligned}
+          \text{Network Theory} \qquad&amp;\longleftrightarrow\qquad \text{Graph Theory}\\
+          \text{Network} \qquad&amp;\longleftrightarrow\qquad \text{Graph}\\
+          \text{Nodes} \qquad&amp;\longleftrightarrow\qquad \text{Vertices}\\
+          \text{Links} \qquad&amp;\longleftrightarrow\qquad \text{Edges (Lines)}
+        \end{aligned} \]
+      </li>
+    </ul>
+    <p>A network can be built for any functional system</p>
+    \[ \text{System Vs Parts} \qquad = \qquad \text{Networks Vs Nodes} \]
+  </section>
+
+  <!-- NEW: first Python box -->
+  <section>
+    <h3>Check it in Python: your first network</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1|2|3|4|5" data-snippet="s1_first">
+net = nx.Graph()                                        # an empty network
+net.add_edges_from([(1, 2), (1, 3), (2, 3), (3, 4)])    # four links between four nodes
+print(net.number_of_nodes(), net.number_of_edges())
+print(dict(net.degree()))                               # how many links each node has
+print(nx.to_numpy_array(net, nodelist=[1, 2, 3, 4]))    # a table of who is linked to whom
+</code></pre>
+    </div>
+    <div class="cols fragment" style="grid-template-columns: auto 1fr; align-items:start; gap:1.5em">
+      <div>
+        <p class="output-label">Output</p>
+<pre class="output" data-snippet="s1_first">4 4
+{1: 2, 2: 2, 3: 3, 4: 1}
+[[0. 1. 1. 0.]
+ [1. 0. 1. 0.]
+ [1. 1. 0. 1.]
+ [0. 0. 1. 0.]]</pre>
+      </div>
+      <ul class="small" style="margin-top:1.2em">
+        <li>A network is just a list of links: here a triangle $1,2,3$ with node $4$ hanging off node $3$.</li>
+        <li>The table has a $1$ wherever two nodes are linked: this is the <strong>adjacency matrix</strong> of Lecture 2.</li>
+      </ul>
+    </div>
+    <aside class="notes">NEW, optional. Draw the network on the board first. Each pair (1, 2) is one link. dict(...) shows "node: number of links". Jupyter book 0.3 builds networks the same way.</aside>
+  </section>
+
+  <section>
+    <h3>Networks can be directed</h3>
+    <ul>
+      <li>Networks can be <strong>undirected</strong> or <strong>directed</strong>, depending upon whether the interaction between two neighbouring nodes proceeds in both directions or in only one of them, respectively
+        <figure><img src="figures/svg/TMBL1-directed.svg" style="width:92%;height:auto"
+             alt="Six directed networks on three nodes, numbered 1 to 6, each with two links drawn as arrows in different directions, some with arrows both ways; on the right, the same shape with plain undirected lines."></figure>
+      </li>
+      <li class="fragment">The specificity of network nodes and links can be quantitatively characterised by <strong>weights</strong>
+        <figure><img src="figures/svg/TMBL1-weights.svg" style="height:170px;width:auto"
+             alt="The same four-node network twice. Vertex-weighted: numbers 2.5, 2.5, 7.3 and 3.3 beside the nodes. Edge-weighted: numbers 12.7, 8.1 and 5.4 beside the links."></figure>
+      </li>
+    </ul>
+    <aside class="notes">Corrected: the original said "directed or undirected ... both directions or only one, respectively", which pairs directed with both directions.</aside>
+  </section>
+
+  <section>
+    <h3>Networks can be connected</h3>
+    <ul>
+      <li>A network can be <strong>connected</strong> (presented by a single component) or <strong>disconnected</strong> (presented by several disjoint components)
+        <figure><img src="figures/svg/TMBL1-connectivity.svg" style="height:175px;width:auto"
+             alt="Two networks on the same six nodes. Connected: every node can be reached from every other. Disconnected: a triangle, a single isolated node and a separate pair, three components."></figure>
+      </li>
+      <li class="fragment">Connected networks having no cycles are termed <strong>trees</strong>. The more cycles the network has, the more complex it is.
+        <figure><img src="figures/svg/TMBL1-trees-cycles.svg" style="height:190px;width:auto"
+             alt="Top row, trees: a path of five nodes, a path with one branch, and a star. Bottom row, networks with cycles: a pentagon, a square with a triangle attached, and three triangles in a row."></figure>
+      </li>
+    </ul>
+    <aside class="notes">Corrected: "connected" added; a network with no cycles that is not connected is a forest.</aside>
+  </section>
+
+  <!-- NEW: Python, connected -->
+  <section>
+    <h3>Check it in Python: connected or not?</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1|2-3|4-5" data-snippet="s2_connected">
+net = nx.Graph([(1, 2), (2, 3), (4, 5)])                # two separate pieces
+print(nx.is_connected(net))
+print(nx.number_connected_components(net))
+print(nx.is_tree(nx.path_graph(5)))                     # a path: connected, no cycles
+print(nx.is_tree(nx.cycle_graph(5)))                    # a cycle is not a tree
+</code></pre>
+    </div>
+    <div class="fragment cols" style="grid-template-columns: 22% 1fr; align-items:start">
+      <div>
+        <p class="output-label">Output</p>
+<pre class="output" data-snippet="s2_connected">False
+2
+True
+False</pre>
+      </div>
+      <p style="margin-top:1.3em">networkx has a ready-made test for most of the words on these slides, and ready-made networks such as <code>nx.path_graph(5)</code> and <code>nx.cycle_graph(5)</code>.</p>
+    </div>
+    <aside class="notes">NEW, optional. nx.Graph([...]) builds the network straight from the list of links (a shortcut for add_edges_from). True and False are Python's yes and no.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== Simple models (vertical stack) -->
+<section>
+  <section>
+    <h3>Simple network models</h3>
+    <figure>
+      <img src="figures/svg/TMBL1-toynets.svg" style="width:100%;height:auto"
+           alt="Five small networks: a path of five nodes in a line; a star with one centre and four leaves; a cycle of five nodes; the complete network on five nodes with every pair linked; and a complete bipartite network with three nodes on the left each linked to all four nodes on the right.">
+    </figure>
+    <ul class="small">
+      <li><strong>Paths</strong> and <strong>stars</strong> are trees; <strong>cycles</strong> close up into a ring.</li>
+      <li><strong>Complete</strong> networks link every pair; in a <strong>bipartite</strong> network links only join the two groups.</li>
+    </ul>
+    <aside class="notes">Redrawn by the next slide's Python: one example of each family (the original showed three sizes of each). Please check.</aside>
+  </section>
+
+  <!-- NEW: Python, toy networks -->
+  <section>
+    <h3>Python: drawing the simple models</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">How the picture was made</span>
+      <pre class="tall"><code class="language-python" data-trim data-line-numbers="1-3|4|6-7|8-10|11-14|16" data-snippet="s3_toynets">
+families = [nx.path_graph(5), nx.star_graph(4), nx.cycle_graph(5),
+            nx.complete_graph(5), nx.complete_bipartite_graph(3, 4)]
+names = ["path", "star", "cycle", "complete", "complete bipartite"]
+plt.figure(figsize=(15, 3.2))
+
+for i in range(5):
+    net = families[i]
+    pos = nx.kamada_kawai_layout(net)                   # positions for the nodes
+    if names[i] == "complete bipartite":
+        pos = nx.bipartite_layout(net, [0, 1, 2])       # the two groups in two columns
+    plt.subplot(1, 5, i + 1)
+    nx.draw_networkx(net, pos, with_labels=False, node_size=90, edge_color="gray")
+    plt.title(names[i])
+    plt.axis("off")
+
+plt.show()
+</code></pre>
+    </div>
+    <aside class="notes">NEW, optional, just for reading: a list of networks, a for loop over them, and one panel each. Chapter 0 of the Jupyter book covers lists and loops. star_graph(4) has a centre and 4 leaves (5 nodes).</aside>
+  </section>
+</section>
+
+<!-- ===================================================== History and context (vertical stack) -->
+<section>
+  <section>
+    <h3>Historical perspective</h3>
+    <ul>
+      <li>Systems approach: thinking about networks
+        <ul>
+          <li>The focus moves from elements to their interactions</li>
+          <li>To a certain degree, the structural details of each element become less important than the network of interactions</li>
+          <li>Some system properties, such as robustness, fragility, modularity, hierarchy, evolvability, redundancy (and others) can be better understood through a network approach</li>
+        </ul>
+      </li>
+      <li class="fragment" data-fragment-index="1">Some milestones:
+        <ul>
+          <li>1998: Small-world networks (D Watts and S Strogatz)</li>
+          <li>1999: Scale-free networks (R Albert and AL Barabási)</li>
+          <li>2002: Network motifs (U Alon)</li>
+        </ul>
+      </li>
+    </ul>
+    <!-- NEW: portraits (credits in figures/portraits/CREDITS.md) -->
+    <div class="portraits fragment" data-fragment-index="1" style="grid-template-columns: repeat(4, auto); justify-content:center; gap:0.3em 1.2em; margin: 0.2em auto 0">
+      <figure>
+        <img src="figures/portraits/Watts_2008_cropped.jpg" style="height:118px;width:auto;object-fit:contain" alt="Photograph of Duncan Watts in 2008: a man in a light shirt speaking in front of a projected slide.">
+        <figcaption>Duncan Watts (1998)</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/portraits/Strogatz_2025.jpg" style="height:118px;width:auto;object-fit:contain" alt="Photograph of Steven Strogatz in 2025: a smiling man with glasses in a dark suit, hands clasped under his chin.">
+        <figcaption>Steven Strogatz (1998)</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/portraits/Barabasi_2012_cropped.jpg" style="height:118px;width:auto;object-fit:contain" alt="Photograph of Albert-László Barabási in 2012: a man with short grey hair in a dark jacket, speaking on a panel.">
+        <figcaption>Albert-László Barabási (1999)</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/portraits/Uri_Alon.jpg" style="height:118px;width:auto;object-fit:contain" alt="Photograph of Uri Alon: a smiling man with short dark hair in a black top, in front of trees.">
+        <figcaption>Uri Alon (2002)</figcaption>
+      </figure>
+      <p class="credit">Photos via Wikimedia Commons: Watts, Doc Searls (CC BY-SA 2.0, cropped); Strogatz, Cmichel67 (CC BY-SA 4.0);
+        Barabási, World Economic Forum (CC BY-SA 2.0, cropped); Alon, Weizmann Institute of Science (public domain).</p>
+    </div>
+    <aside class="notes">Portraits NEW, optional (credits and links in figures/portraits/CREDITS.md). No freely licensed photo of Réka Albert was found. Papers: Watts and Strogatz, Nature 393 (1998) 440–442; Barabási and Albert, Science 286 (1999) 509–512; Milo, Shen-Orr, Itzkovitz, Kashtan, Chklovskii and Alon, Science 298 (2002) 824–827. The year under each photo is the milestone, not the date of the photo.</aside>
+  </section>
+
+  <!-- NEW: Euler -->
+  <section>
+    <h3>Where it began: Euler and the bridges of Königsberg (1736)</h3>
+    <div class="cols" style="grid-template-columns: 1fr 260px 190px; align-items:start; gap:1em">
+      <div>
+        <p>Can you walk through Königsberg crossing each of its seven bridges exactly once?</p>
+        <p class="fragment">Leonhard Euler (1707–1783) replaced each land mass by a node and each bridge by a link, and argued about the <strong>network</strong>, not the map.</p>
+        <p class="fragment">A walk that enters and leaves a node uses its links in pairs, so all nodes except possibly the start and end need an even number of links. Here all four are odd ($3,3,3,5$): no such walk exists.</p>
+      </div>
+      <figure>
+        <img src="figures/svg/TMBL1-konigsberg.svg" style="width:100%;height:auto"
+             alt="The Königsberg bridges as a network: island C in the middle joined to the north bank A by two links, to the south bank B by two links, and to the east land D by one link; A and B are each joined to D by one link. The numbers of links are 3 at A, B and D and 5 at C.">
+        <figcaption>Land masses A–D, seven bridges</figcaption>
+      </figure>
+      <div class="portraits" style="grid-template-columns: 1fr">
+        <figure>
+          <img src="figures/portraits/Euler_Handmann_1753.jpg" style="max-height:240px" alt="Painted portrait of Leonhard Euler in 1753: a man in a cap and dark coat, his right eye half closed.">
+          <figcaption>Leonhard Euler, 1753</figcaption>
+        </figure>
+        <p class="credit">Portrait: Jakob Emanuel Handmann, 1753, Kunstmuseum Basel, via <a href="https://commons.wikimedia.org/wiki/File:Leonhard_Euler.jpg">Wikimedia Commons</a>; public domain.</p>
+      </div>
+    </div>
+    <aside class="notes">NEW, optional. Euler, "Solutio problematis ad geometriam situs pertinentis", Commentarii academiae scientiarum Petropolitanae 8 (1741, presented 1736). The number of links at a node is its degree (Lecture 2). Please check before use.</aside>
+  </section>
+
+  <section>
+    <h3>Networks in complex systems</h3>
+    <ul>
+      <li>Complex systems
+        <ul>
+          <li>Large number of interacting components</li>
+          <li>All components and/or interactions are different from each other</li>
+          <li>Paradigms:
+            <ul>
+              <li>$10^4$ types of proteins in an organism</li>
+              <li>$&gt;10^6$ routers in the internet</li>
+              <li>$&gt;10^9$ web pages in the WWW</li>
+              <li>$\approx 10^{11}$ neurons in a human brain</li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+      <li>Complex networks are the backbone for complex dynamical systems</li>
+    </ul>
+    <aside class="notes">Corrected: ">10^11 neurons" now about 10^11 (about 86 billion). The original also had a bullet "The simplest property" with nothing after it; it is left out here (please check what was meant). Flag: "10^4 types of proteins" depends on how proteins are counted (humans have about 20,000 protein-coding genes).</aside>
+  </section>
+
+  <section>
+    <h3>Why study the topology of networks?</h3>
+    <ul>
+      <li>Lots of easily available data</li>
+      <li>Large networks may contain information about basic design principles and/or evolutionary history of complex systems</li>
+    </ul>
+    <div class="fragment">
+      <ul>
+        <li>This is similar to palaeontology:
+          <ul><li>learning about an animal from its skeleton</li></ul>
+        </li>
+      </ul>
+      <figure>
+        <img src="figures/Dino.png" style="height:250px;width:auto" alt="Drawing of a dinosaur skeleton.">
+      </figure>
+    </div>
+  </section>
+</section>
+
+<section>
+  <h3>Examples of biological networks</h3>
+  <div class="cols" style="grid-template-columns: 1fr 40%; align-items:start">
+    <ul>
+      <li class="accent">Biological systems represented as networks
+        <ul>
+          <li>Protein-protein interaction networks</li>
+          <li class="fragment">Gene regulation networks</li>
+          <li class="fragment">Gene co-expression networks</li>
+          <li class="fragment">Metabolic pathways</li>
+          <li class="fragment">The food web</li>
+          <li class="fragment">Neural networks</li>
+        </ul>
+      </li>
+    </ul>
+    <figure>
+      <img src="figures/PPINet.jpg" style="height:360px;width:auto"
+           alt="A large protein–protein interaction network: hundreds of small red and green nodes joined by grey links, with a few dense clusters.">
+    </figure>
+  </div>
+  <aside class="notes">This picture never appeared in the original: its style attribute was not closed.</aside>
+</section>
+
+<!-- ===================================================== Metabolic networks (vertical stack) -->
+<section>
+  <section>
+    <h3>Metabolic networks</h3>
+    <ul>
+      <li>Citric acid cycle</li>
+      <li>Metabolites participate in chemical reactions</li>
+    </ul>
+    <figure>
+      <img src="figures/CitricCycle.png" style="height:470px;width:auto"
+           alt="Diagram of the citric acid cycle: metabolites such as citrate, isocitrate, succinate, fumarate, malate and oxaloacetate in a ring, joined by labelled reactions.">
+    </figure>
+  </section>
+
+  <section>
+    <h3>Metabolic networks (ctd)</h3>
+    <p class="accent">Biochemical pathways</p>
+    <div class="pic-row">
+      <img src="figures/BioChemPaths.png" style="height:420px;width:auto"
+           alt="A wall chart of biochemical pathways: thousands of reactions drawn as a dense grid of coloured lines and labels.">
+      <img src="figures/tmbl1/ZoomBioChemPaths.png" style="height:280px;width:auto"
+           alt="A zoomed-in part of the pathway chart showing individual molecules and reaction arrows.">
+    </div>
+  </section>
+
+  <section>
+    <h3>Metabolic networks (ctd)</h3>
+    <p>Pathways can be turned into networks using databases such as the <a href="https://www.genome.jp/kegg/">KEGG database</a></p>
+    <figure>
+      <img src="figures/MetabolicNets.png" style="height:500px;width:auto"
+           alt="The KEGG overview of metabolic pathways: coloured groups of pathways (carbohydrate, lipid, amino acid metabolism and others) joined into one large network.">
+    </figure>
+    <aside class="notes">Link updated: the old address www.genome.ad.jp/kegg/kegg2.html no longer works.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== Protein networks (vertical stack) -->
+<section>
+  <section>
+    <h3>Protein binding networks</h3>
+    <p>Two examples of protein interaction networks:</p>
+    <ul>
+      <li>Baker's yeast (<em>S. cerevisiae</em>)</li>
+      <li>Nematode worm (<em>C. elegans</em>)</li>
+    </ul>
+    <p class="accent">Nodes are proteins and they are connected if they physically bind</p>
+    <div class="pic-row">
+      <img src="figures/BakersYeast.png" style="height:330px;width:auto"
+           alt="Protein interaction network of baker's yeast (only nuclear proteins shown): many small clusters and star-shaped hubs.">
+      <img src="figures/CeleganProtein.png" style="height:330px;width:auto"
+           alt="Protein interaction network of the nematode worm C. elegans: a dense core of thousands of coloured nodes with a zoomed-in panel.">
+    </div>
+  </section>
+
+  <section>
+    <h3>Protein network of <em>Drosophila</em></h3>
+    <figure>
+      <img src="figures/DrosphilaProtein.jpg" style="height:470px;width:auto"
+           alt="Protein interaction network of the fruit fly Drosophila drawn as concentric rings: a dense green core surrounded by a ring of blue nodes, with zoomed panels and a legend.">
+    </figure>
+    <p class="accent">The <em>Drosophila</em> fly is a model organism often used in studying aging diseases such as Alzheimer's (lifespan ~ 70 days)</p>
+    <aside class="notes">Flag: Drosophila lifespan depends strongly on temperature; please check the figure quoted.</aside>
+  </section>
+
+  <section>
+    <h3>Protein communities</h3>
+    <figure>
+      <img src="figures/ProteinComms.jpg" style="height:370px;width:auto"
+           alt="A matrix of protein–protein interaction counts with bright blocks on the diagonal, and small network drawings of the groups beside it.">
+    </figure>
+    <ul>
+      <li>Matrix counting PPI interactions</li>
+      <li>Groups of highly connected proteins evident</li>
+      <li>Suggests these proteins are 'functionally connected'</li>
+    </ul>
+  </section>
+</section>
+
+<!-- ===================================================== Brain networks (vertical stack) -->
+<section>
+  <section>
+    <h3>Brain networks</h3>
+    <p>Neuronal network of the <em>C. elegans</em> worm</p>
+    <p class="accent">Nodes are neurons and connections mean two neurons are physically connected</p>
+    <figure>
+      <img src="figures/CelegansNeuronal.png" style="height:440px;width:auto"
+           alt="The neuronal network of C. elegans: about 300 red nodes joined by many green links.">
+    </figure>
+  </section>
+
+  <section>
+    <h3>Brain networks</h3>
+    <ul>
+      <li>Modern MRI techniques allow us to construct network descriptions of the brain <em>in vivo</em></li>
+      <li class="accent">Nodes are regions of the brain (neuronal ensembles) and connections are axon bundles connecting these regions</li>
+    </ul>
+    <figure>
+      <img src="figures/HumanBrain.jpg" style="height:380px;width:auto"
+           alt="MRI tractography image of a human brain seen from the side: bundles of nerve fibres drawn as coloured streamlines.">
+    </figure>
+  </section>
+
+  <section class="dense">
+    <h3>Neural modelling</h3>
+    <figure>
+      <img src="figures/EEG.png" style="height:230px;width:auto"
+           alt="A person wearing an EEG cap of electrodes connected to a recorder, and five example traces labelled alpha, beta, gamma, delta and theta waves.">
+    </figure>
+    <ul>
+      <li>There are approximately 100 billion neurons in the brain with each electrode measuring the average activity of 100s of thousands of neurons</li>
+      <li class="fragment">Brain dynamics can be modelled using <strong>network models</strong> of the form
+        <div class="box key" style="margin:0.3em auto;width:fit-content">
+          \[ \frac{\mathrm{d}u_i}{\mathrm{d}t} = \frac{1}{\tau_i}\left(-u_i(t) + \sum_{j=1}^N w_{ij} f(u_j(t))\right)\quad i=1,\ldots, N \]
         </div>
-        </div>
-        <!-- ################################################### -->
-        <!-- ################################################### -->
-        <!-- ################################################### -->
-        <!-- ################################################### -->
+      </li>
+      <li class="fragment">$u_i$ is neural activity from the $i$th node and $w_{ij}$ is the connectivity matrix</li>
+    </ul>
+  </section>
+</section>
+
+<!-- ===================================================== NEW: quick check -->
+<section class="dense">
+  <div class="box check">
+    <span class="box-title" role="heading" aria-level="3">Quick check (3 minutes)</span>
+    <p>(a) A network has the links $1-2$, $2-3$, $3-1$ and $3-4$. How many nodes and links does it have? Is it a tree?</p>
+    <p>(b) Which of the five simple models (path, star, cycle, complete, complete bipartite) are trees?</p>
+    <p>(c) In a food web, should the links be directed? Weighted?</p>
+  </div>
+  <div class="fragment">
+    <p><strong>Answers.</strong> (a) 4 nodes, 4 links; not a tree, because $1,2,3$ form a cycle (it is the network in the first Python box).
+      (b) Paths and stars (with three or more nodes, cycles, complete and complete bipartite networks contain cycles).
+      (c) Directed: "who eats whom" goes one way. Weights could record how much energy or biomass flows along each link.</p>
+  </div>
+  <aside class="notes">NEW, optional. Avoids Problem Sheet 1 Q3–Q4.</aside>
+</section>
+
+<!-- ===================================================== NEW: common mistakes -->
+<section class="dense">
+  <h3>Common mistakes</h3>
+  <div class="cols even" style="align-items:start">
+    <div class="box key">
+      <span class="box-title" role="heading" aria-level="4">Common mistakes</span>
+      <ul>
+        <li>Treating a directed link $i\to j$ as if it also went $j\to i$.</li>
+        <li>Calling any network without cycles a tree: it must also be connected.</li>
+        <li>Python is case-sensitive: <code>nx.Graph()</code>, not <code>nx.graph()</code>; and the brackets <code>()</code> are needed.</li>
+        <li>Forgetting the import cell: <code>nx</code> means nothing until <code>import networkx as nx</code> has run.</li>
+      </ul>
+    </div>
+    <div class="box check">
+      <span class="box-title" role="heading" aria-level="4">Sanity checks</span>
+      <ul>
+        <li>Adding up the links at every node counts each link twice.</li>
+        <li>A network on $n$ nodes has at most $n(n-1)/2$ links.</li>
+        <li>A disconnected network has at least two components.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== Review -->
+<section class="review">
+  <h2>Lecture 1 Review</h2>
+  <ul>
+    <li>In this lecture we covered
+      <ul>
+        <li>Introductory slides</li>
+        <li>Complex networks in biology</li>
+      </ul>
+    </li>
+    <li>After this lecture you should
+      <ul>
+        <li>Have a basic understanding of what constitutes a complex network and how they can be used to model biological processes</li>
+      </ul>
+    </li>
+  </ul>
+  <p class="small muted">Practise: Problem Sheet 1, Q3–Q4 · Seminar: <a href="https://jjcrofts77.github.io/TMB-MATH34041/content/notebooks/Chapter0/PythonBasics.html">Jupyter book Chapter 0, Python basics</a></p>
+  <aside class="notes">Review unchanged (word for word).</aside>
+</section>
+
+</div>
+</div>
+
+<script src="dist/reveal.js"></script>
+<script src="plugin/notes/notes.js"></script>
+<script src="plugin/highlight/highlight.js"></script>
+<script src="plugin/math/math.js"></script>
+<script>
+  Reveal.initialize({
+    width: 1280,
+    height: 720,
+    hash: true,
+    slideNumber: 'c/t',
+    center: false,
+    transition: 'fade',
+    transitionSpeed: 'fast',
+    mathjax3: {
+      mathjax: 'plugin/math/mathjax/tex-mml-chtml.js',   // local copy: works offline
+      tex: {
+        macros: {
+          // boxed final answer
+          answer: ['\\bbox[4px,border:2px solid navy]{#1}', 1]   // named colour: MathJax reads '#' as a parameter and splits options on commas
+        }
+      }
+    },
+    plugins: [ RevealMath.MathJax3, RevealHighlight, RevealNotes ]
+  });
+</script>
 </body>
-
 </html>
-

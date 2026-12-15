@@ -1,302 +1,539 @@
 <!DOCTYPE html>
-<html>
+<!--
+  Restyled Lecture 9 (recap on centrality; centrality on directed networks; Google's PageRank), December 2026.
+  Lab template (tmb-teaching.css) plus "Check it in Python" boxes (lab meeting 2026-12-14, GP-008), as in TMBL4-7.
+  Original in ../archive-2026-12-14-TMBL9-before-restyle.zip; also in Dropbox version history.
+  New teaching material is marked NEW; every NEW slide is optional and can be skipped. Review slide unchanged.
+  Also fixes: v3 CSS with v4 JS, Reveal.initialize called twice, \color{white} boxes, neon green, <font> tags,
+  three absolutely positioned images, stray </span> tags, empty <title>, zoom blocked, no alt text; MathJax local.
+
+  First audit of this deck (it was missing when E1-E17 were logged). Corrections (please check):
+    E18. Hub and authority were defined the wrong way round: "hub = high in-degree, authority = high out-degree".
+         Standard usage (Kleinberg 1999): a hub points to many nodes (high out-degree), an authority is pointed to by
+         many (high in-degree). With a_ij = 1 for an edge i -> j (the convention of P = D_out^(-1) A on this deck),
+         Katz with A counts walks leaving a node (hubs) and A^T walks arriving (authorities), so the sentence about
+         A and A^T was right and only the definitions are swapped. The Python check of Ex 9.1 confirms it: with A the
+         sink (node 3) scores lowest, with A^T the source (node 4) does.
+    E19. Example 9.1 asks for Katz centrality but gives no alpha. Katz needs 0 < alpha < 1/rho(A) = 1 here; the
+         Python check uses alpha = 1/2. Add a value to the question if you want one answer.
+    E20. "P is not guaranteed to possess an equilibrium solution (dangling node issue)" reworded: a dangling node (no
+         out-links) makes D_out^(-1) undefined, and if the network is not strongly connected the walk need not settle
+         to a single equilibrium. The Google matrix fixes the second (every entry positive, so Perron-Frobenius,
+         Lecture 5, gives a unique positive pi); dangling rows are first replaced by (1/n) 1^T (Jupyter book 3.1).
+    E21. PageRank-Katz derivation: the step to pi = (1-alpha)/n (I - alpha A^T D_out^(-1))^(-1) 1 uses 1^T pi = 1;
+         now stated. Checked numerically (NEW Python slide).
+    E22. Flag only: the review says PageRank "relates to eigenvector centrality", but the lecture relates it to Katz
+         centrality. Review kept word for word.
+    Typos: "Googles'" -> Google's; "the for the remaining"; "out degree"; hyphens used as dashes.
+    Notation: \mathbb{1} -> \mathbf{1} (MathJax draws a doubled 1 poorly); \mathbf{\pi} -> \boldsymbol{\pi} (MathJax does
+    not bold Greek letters with \mathbf). The Google matrix keeps the name G; networkx graphs are called net.
+  Ex 9.1 solution slides were blank (worked live). As for Lectures 7 and 8 (module leader's request), a worked solution
+  is now on the Solution slides (general alpha, then alpha = 1/2), revealed step by step; one extra Solution slide.
+  Figures: RW1-RW3.png (screenshots of another deck, with clip art) redrawn as one three-step random-walk figure;
+  RWExample.png (magenta frame) redrawn as SVG (same directed network); WWW.png (internet map on black, source not
+  given) replaced by a small directed network grown like the web (networkx scale_free_graph), node size = in-degree.
+  NEW: history (Katz, Brin and Page, Kleinberg; portraits of Brin, Page and Kleinberg added 2026-12-15, credits in
+  figures/portraits/CREDITS.md; none found for Katz), four Python slides, quick check
+  (no Katz computation, to keep clear of Problem Sheet 5 Q1-3), common mistakes.
+  Python vs Problem Sheet 5 Q1(d) (Katz by matrix algebra): the Ex 9.1 check solves (I - alpha A) K = 1 with numpy on
+  a different network; module leader to decide (action 19).
+  Code: ../scripts/tmbl9/*.py. Figures and checks: ../scripts/makefigs_tmbl9.py (--check confirms that the code and
+  output shown here match the tested files).
+  Layout fixes (2026-12-15, full-deck overflow scan): transition-matrix Python slide stacked (output ran off the right);
+  the Katz-like formula box moved from the PageRank output slide to its own slide (its output ran off the bottom).
+  Same code and output. Now five Python slides (four snippets).
+-->
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
-  <title></title>
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta
-    name="apple-mobile-web-app-status-bar-style"
-    content="black-translucent" />
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <link rel="stylesheet" href="reveal.js/css/reveal.css"/>
-  <link rel="stylesheet" href="reveal.js/css/theme/simple.css" id="theme">
-  <link rel="stylesheet" href="main.css">
+  <title>Topics in Mathematical Biology, Lecture 9: PageRank</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="dist/reset.css">
+  <link rel="stylesheet" href="dist/reveal.css">
+  <link rel="stylesheet" href="dist/theme/white.css">
+  <link rel="stylesheet" href="tmb-teaching.css">
+  <style>
+    .smallmatrix { font-size: 0.8em; }
+  </style>
 </head>
 <body>
+<div class="reveal">
+<div class="slides">
 
- <div class="reveal">
-    <div class="slides">
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<section>
-		 <h1 class="r-fit-text">Topics in Mathematical Biology</h1>
-		<h2>Lecture 9</h2>
-		<p style="font-size:48px; color: #00FF00">Jonathan Crofts</p>        
-		<p style="color: #00FF00">Nottingham Trent University</p>
-    </section>
-	  
-	<!-- ################################################### -->
-    <!-- ################################################### -->				
-	<section align="left">
-		<h1 class="r-fit-text">Topics in Mathematical Biology L9</h1>
-		<br>
-		<ul>
-			<li style="color: #00FF00">Recap on centrality measures</li></span>
-			<br>
-			<li>Centrality on directed networks</li>			
-			<br>
-			<li>Googles' PageRank as a centrality measure</li>			
-		</ul>		
-	</section>	
-	
-	<section  align="left">
-	<h3>Recap on centrality measures</h3>
-	<p>In the last lecture we introduced the notion of <em style="color:#00FF00">network centrality</em></p>
-	
-	<p>Here, the idea is to rank a network’s nodes in terms of their 'importance'</p>
-	
-	<span class="fragment fade-in">
-	<p>A quick recap</p>
-	<ul>
-		<li>Degree centrality</li>
-		<li class="fragment fade-in">Eigenvector centrality</li>
-		<li class="fragment fade-in">Katz centrality</li>
-		<li class="fragment fade-in">Betweenness centrality</li>
-	</ul>
-	
-	<p style="color:#00FF00">This list is not exhaustive...</p>
-	</span>
-	</section>
-	
-	<section align="left">
-		<h1 class="r-fit-text">Topics in Mathematical Biology L9</h1>
-		<br>
-		<ul>
-			<li>Recap on centrality measures</li></span>
-			<br>
-			<li style="color: #00FF00">Centrality on directed networks</li>			
-			<br>
-			<li>Googles' PageRank as a centrality measure</li>			
-		</ul>		
-	</section>
-	
-	<section  align="left">
-	<h3>Centrality on directed networks</h3>
-	<p>In the case of directed networks we can distinguish two types of nodes</p>
-	<ul>
-		<li><p><em style="color:#00FF00">Hub nodes</em> -  a node with a high in-degree</p></li>
-		<li><p><em style="color:#00FF00">Authority nodes</em> - a node with a high out degree</p></li>
-	</ul>
-	<p class="fragment fade-in">Consider, for example, eigenvector or Katz centrality applied to a directed network. 
-	Inputting $A$ detects hub nodes whilst inputting $A^T$ detects authority nodes.</p>
+<section class="title-slide">
+  <h1>Topics in Mathematical Biology</h1>
+  <p class="module-code">MATH34041</p>
+  <p class="lecture">Lecture 9: PageRank</p>
+  <p class="who">Jonathan Crofts<br>Nottingham Trent University</p>
+  <aside class="notes">
+    NEW and optional: the history slide, four Python slides (Example 9.1 check; transition matrix; PageRank by random walk; the Katz-like formula),
+    the quick check and the common mistakes. Example 9.1's worked solution is on its Solution slides, revealed step by step.
+  </aside>
+</section>
 
-	</section>
-	
-	<section>
-		<section  align="left">
-		<h3>Example 9.1</h3>
-		<p>Consider the adjacency matrix</p>
-		\[
-			A = \begin{pmatrix}0&1&0&0\\1&0&1&0\\
-			0&0&0&0\\0&1&0&0
-			\end{pmatrix}
-		\]
-		<p>By computing the Katz centrality for both $A$ and $A^T$
-		determine two different rankings of the network nodes</p>
-		
-		<h3>Solution</h3>
-		</section>
-	
-		<section  align="left">				
-			
-		</section>
-		
-		<section  align="left">				
-			
-		</section>
-		
+<!-- ===================================================== Agenda 1 -->
+<section class="agenda-slide">
+  <h2>Lecture 9</h2>
+  <ul class="agenda">
+    <li class="current">Recap on centrality measures</li>
+    <li>Centrality on directed networks</li>
+    <li>Google's PageRank as a centrality measure</li>
+  </ul>
+</section>
 
-	</section>	
-	
-	
-	<section align="left">
-	<h1 class="r-fit-text">Topics in Mathematical Biology L9</h1>
-	<br>
-	<ul>
-		<li>Recap on centrality measures</li></span>
-		<br>
-		<li>Centrality on directed networks</li>			
-		<br>
-		<li style="color: #00FF00">Googles' PageRank as a centrality measure</li>			
-	</ul>		
-	</section>	
-	
-	<section align="left">
-	<h3>Google's PageRank</h3>
-	<ul>
-		<li><em style="color:#00FF00">PageRank</em> is the algorithm with which Google ranks webpages</li>
-		<li>It considers the WWW as a massive (directed) network</li>
-		<ul>
-			<li>nodes are webpages</li>
-			<li>edges are hyperlinks between pages</li>
-		</ul>
-		<li><p>Mathematically, the ranking is given as the equilibrium solution of the Markov process that results by 
-		considering a random walk on the WWW graph</p></li>
-		<li>The <em>transition matrix</em> is given by</li>
-		\[
-		\color{red}{\boxed{\color{white}{
-			P = D^{-1}_\mathrm{out}A
-			}}}
-		\]
-	</ul>
-	<img style="margin:0px;padding:0px;position:absolute;top:350px;left:720px"				
-				height="250" src="figures/WWW.png">
-	</section>
-	
-	<section>
-		<section align="left">
-		<center>
-		<img style="margin:0px;padding:20px"				
-				height="150" src="figures/RW1.png">
-		<img style="margin:20px;padding:0px"				
-				height="150" src="figures/RW2.png">
-		<img style="margin:20px;padding:0px"				
-				height="150" src="figures/RW3.png">			
-		</center>
-		<ul>
-			<li><p>Probabilities are given by $1/k_i^\mathrm{out}$</p></li>
-			<li><p>For example suppose</p></li>
-			\[	
-				A = \begin{pmatrix}
-				0&1&0&1&0\\0&0&1&1&0\\0&1&0&1&0\\1&1&1&0&0\\0&0&0&1&0
-				\end{pmatrix}
-			\]
-			<li>then ...</li>
-		</ul>
-		<img style="margin:0px;padding:0px;position:absolute;top:350px;left:650px"				
-				height="200" src="figures/RWExample.png">
-		</section>
-	
-		<section align="left">
-		<font size="5">
-		<ul>
-			<li>... the transition matrix is</li>
-			\[
-			\begin{align*}
-				P = D^{-1}_\mathrm{out}A &= \begin{pmatrix}
-				1/2&0&0&0&0\\0&1/2&0&0&0\\0&0&1/2&0&0\\0&0&0&1/3&0\\0&0&0&0&1
-				\end{pmatrix}\begin{pmatrix}
-				0&1&0&1&0\\0&0&1&1&0\\0&1&0&1&0\\1&1&1&0&0\\0&0&0&1&0
-				\end{pmatrix}\\
-				&= \begin{pmatrix}
-				0&1/2&0&1/2&0\\0&0&1/2&1/2&0\\0&1/2&0&1/2&0\\1/3&1/3&1/3&0&0\\0&0&0&1&0
-				\end{pmatrix}
-			\end{align*}		
-			\]
-			<li><p>So for example there is a 50:50 chance of moving from node 1 to either node 2 or 4</p></li>
-			<li><p>This follows since $p_{12}=p_{14}=1/2$</p></li>
-			<li><p>The matrix $P$ is <em style="color:#00FF00">row stochastic</em> since its rows sum to one</p></li>
-		</ul>
-		</font>
-		<img style="margin:0px;padding:0px;position:absolute;top:300px;left:675px"				
-				height="150" src="figures/RWExample.png">
-		</section>
-	
-		<section align="left">
-		<p>Unfortunately, the above set-up does not work in general since the matrix $P$
-		is not guaranteed to possess an equilibrium solution (dangling node issue)</p>
-	
-		<p>This led to the following related transition matrix</p>
-		\[
-		\color{red}{\boxed{\color{white}{
-			G = \frac{1-\alpha}{n}\mathbb{1}\mathbb{1}^T+\alpha D^{-1}_\mathrm{out}A
-			}}}
-		\]
-		<p>$G$ is the <em style="color:#00FF00">Google matrix</em></p>
-	
-		<span class="fragment fade-in">
-		<p>Here the term</p>
-		\[
-			\frac{1-\alpha}{n}\mathbb{1}\mathbb{1}^T = (1-\alpha)
-			\begin{pmatrix}\frac{1}{n}&\cdots&\frac{1}{n}\\\vdots&&\vdots\\
-			\frac{1}{n}&\cdots&\frac{1}{n}
-			\end{pmatrix}
-		\]		
-		<p>A proportion $\alpha$ of the time we follow the web structure and the for the remaining $1-\alpha$
-		of the time we teleport at random</p>
-		</span>
-		</section>
-	
-		<section align="left">
-		<font size="5.5">
-		<p>The PageRank vector $\mathbf{\pi}$ is given by</p>
-		\[
-		\color{red}{\boxed{\color{white}{
-			\mathbf{\pi}^T = \mathbf{\pi}^TG
-			}}}
-		\]
-		<p><em>i.e.</em> it is a left eigenvector of $G$</p>
-	
-		<span class="fragment fade-in">
-		<p><b>Note</b> the PageRank vector is closely related to the idea of Katz centrality</p>
-	
-		<p>To see this</p>
-		\[
-			\mathbf{\pi}^TG = \mathbf{\pi}^T\left(\frac{1-\alpha}{n}\mathbb{1}\mathbb{1}^T
-			+\alpha D^{-1}_\mathrm{out}A\right) 
-			= \mathbf{\pi}^T 
-		\]
-		<p>Transposing the above and rearranging for $\mathbf{\pi}$ gives</p>
-		\[
-		\begin{align*}
-			\mathbf{\pi} &= \frac{1-\alpha}{n}\left(I-\alpha A^TD^{-1}_\mathrm{out}\right)^{-1}\mathbb{1}\\
-			&=\beta \left(I-\alpha A^TD^{-1}_\mathrm{out}\right)^{-1}\mathbb{1}
-		\end{align*}
-		\]
-		</span>
-		<p class="fragment fade-in" style="color:#00FF00">This is just the formula for Katz with $A$ replaced by $A^TD^{-1}_\mathrm{out}$</p>
-		</font>
-		</section>
-	
-	</section>
-			
-	<section>
-		<h2 style="color:#00FF00">Lecture 9 Review</h2>
-		<br>				
-		<ul>						
-			<li>In this lecture we covered</li>
-				<ul>
-					<li>Recap on centrality measures</li>
-					<li>Centrality on directed networks</li>																	
-					<li>Google's PageRank as a centrality measure</li>
-				</ul><br>
-			<li>After this lecture you should</li>
-				<ul>
-					<li>be able to explain the differences between centrality measures in directed networks</li>						
-					<li>be able to explain the concept of Google’s PageRank algorithm, and describe how it 
-					relates to eigenvector centrality in network analysis</li>					
-				</ul><br>					
-		</ul>			
-	</section>
-						
-		</div>
-	</div>
+<section>
+  <span class="notes-ref">Notes §3.1</span>
+  <h3>Recap on centrality measures</h3>
+  <p>In the last lecture we introduced the notion of <strong>network centrality</strong></p>
+  <p>Here, the idea is to rank a network's nodes in terms of their 'importance'</p>
+  <div class="fragment">
+    <p>A quick recap</p>
+    <ul>
+      <li>Degree centrality</li>
+      <li class="fragment">Eigenvector centrality</li>
+      <li class="fragment">Katz centrality</li>
+      <li class="fragment">Betweenness centrality</li>
+    </ul>
+    <p class="accent">This list is not exhaustive...</p>
+  </div>
+</section>
 
-	<script src="dist/reveal.js"></script>
-	<script src="plugin/notes/notes.js"></script>
-	<script src="plugin/markdown/markdown.js"></script>
-	<script src="plugin/highlight/highlight.js"></script>
-	<script>
-		// More info about initialization & config:
-		// - https://revealjs.com/initialization/
-		// - https://revealjs.com/config/
-		Reveal.initialize({
-			hash: true,
-				// Learn about plugins: https://revealjs.com/plugins/
-			plugins: [ RevealMarkdown, RevealHighlight, RevealNotes ]
-		});
-	</script>
-          <script src="plugin/math/math.js"></script>
-          <script>
-            Reveal.initialize({ plugins:[ RevealMath.MathJax3] });
-          </script>
+<!-- ===================================================== Agenda 2 -->
+<section class="agenda-slide">
+  <h2>Lecture 9</h2>
+  <ul class="agenda">
+    <li class="done">Recap on centrality measures</li>
+    <li class="current">Centrality on directed networks</li>
+    <li>Google's PageRank as a centrality measure</li>
+  </ul>
+</section>
+
+<section>
+  <h3>Centrality on directed networks</h3>
+  <p>In the case of directed networks we can distinguish two types of nodes</p>
+  <ul>
+    <li><strong>Hub nodes</strong>: a node with a high out-degree (it points to many nodes)</li>
+    <li><strong>Authority nodes</strong>: a node with a high in-degree (many nodes point to it)</li>
+  </ul>
+  <p class="fragment">Consider, for example, eigenvector or Katz centrality applied to a directed network.
+    Inputting $A$ detects hub nodes whilst inputting $A^T$ detects authority nodes.</p>
+  <p class="fragment small muted">Here $a_{ij}=1$ when there is an edge $i\to j$, so $(A^k\mathbf 1)_i$ counts walks of length $k$ that <em>start</em> at $i$, and $(({A^T})^k\mathbf 1)_i$ walks that <em>end</em> at $i$.</p>
+  <aside class="notes">Corrected (E18), please check: the original defined hub = high in-degree and authority = high out-degree, the opposite of the standard (Kleinberg) usage and of its own next sentence about A and A^T. The Python check of Example 9.1 confirms the corrected version.</aside>
+</section>
+
+<!-- ===================================================== Example 9.1 (vertical stack) -->
+<section>
+  <section>
+    <div class="box example">
+      <span class="box-title" role="heading" aria-level="3">Example 9.1</span>
+      <p>Consider the adjacency matrix</p>
+      \[ A = \begin{pmatrix}0&amp;1&amp;0&amp;0\\1&amp;0&amp;1&amp;0\\0&amp;0&amp;0&amp;0\\0&amp;1&amp;0&amp;0\end{pmatrix} \]
+      <p>By computing the Katz centrality for both $A$ and $A^T$ determine two different rankings of the network nodes.</p>
+    </div>
+    <h3>Solution</h3>
+    <p class="fragment">Katz centrality solves $\mathbf K=(I-\alpha A)^{-1}\mathbf 1$, i.e. $\mathbf K=\mathbf 1+\alpha A\mathbf K$, for $0&lt;\alpha&lt;1/\rho(A)$.</p>
+    <p class="fragment">The eigenvalues of $A$ are $1,-1,0,0$ (the only cycle is $1\leftrightarrow 2$), so $\rho(A)=1$ and we need $0&lt;\alpha&lt;1$.</p>
+    <aside class="notes">Solution on the next two slides, revealed step by step (as for Lectures 7 and 8); work it live first if you prefer. The question gives no alpha (E19), so the solution keeps alpha general and then puts alpha = 1/2 (the value in the Python check).</aside>
+  </section>
+
+  <section class="dense">
+    <h3>Solution (ctd): Katz with $A$</h3>
+    <p>Row $i$ of $A\mathbf K$ adds up $K_j$ over the nodes $j$ that node $i$ points to:</p>
+    <div class="fragment">
+      \[ K_1=1+\alpha K_2,\qquad K_2=1+\alpha(K_1+K_3),\qquad K_3=1,\qquad K_4=1+\alpha K_2 \]
+    </div>
+    <div class="fragment">
+      <p>Substitute $K_1$ and $K_3$ into the equation for $K_2$: $\ K_2=1+2\alpha+\alpha^2K_2$, so</p>
+      \[ \answer{K_2=\frac{1+2\alpha}{1-\alpha^2},\qquad K_1=K_4=\frac{1+\alpha+\alpha^2}{1-\alpha^2},\qquad K_3=1} \]
+    </div>
+    <div class="fragment">
+      <p>Since $(1+2\alpha)-(1+\alpha+\alpha^2)=\alpha(1-\alpha)&gt;0$, for every $0&lt;\alpha&lt;1$ the ranking is</p>
+      <p class="accent">node 2, then nodes 1 and 4 (equal), then node 3 &nbsp;(hubs; node 3 has no out-links)</p>
+      <p>For example, $\alpha=\tfrac12$ gives $\mathbf K=\left(\tfrac73,\ \tfrac83,\ 1,\ \tfrac73\right)^T$.</p>
+    </div>
+  </section>
+
+  <section class="dense">
+    <h3>Solution (ctd): Katz with $A^T$</h3>
+    <p>Now $\mathbf K'=\mathbf 1+\alpha A^T\mathbf K'$, and row $i$ of $A^T\mathbf K'$ adds up $K'_j$ over the nodes $j$ that point <em>to</em> node $i$:</p>
+    <div class="fragment">
+      \[ K'_1=1+\alpha K'_2,\qquad K'_2=1+\alpha(K'_1+K'_4),\qquad K'_3=1+\alpha K'_2,\qquad K'_4=1 \]
+    </div>
+    <div class="fragment">
+      <p>These are the same equations with nodes 3 and 4 swapped, so</p>
+      \[ \answer{K'_2=\frac{1+2\alpha}{1-\alpha^2},\qquad K'_1=K'_3=\frac{1+\alpha+\alpha^2}{1-\alpha^2},\qquad K'_4=1} \]
+    </div>
+    <div class="fragment">
+      <p class="accent">node 2, then nodes 1 and 3 (equal), then node 4 &nbsp;(authorities; nothing points to node 4)</p>
+      <p>For example, $\alpha=\tfrac12$ gives $\mathbf K'=\left(\tfrac73,\ \tfrac83,\ \tfrac73,\ 1\right)^T$.</p>
+      <p>The two rankings differ at the bottom: node 3 is a poor hub but a reasonable authority, and node 4 the reverse.</p>
+    </div>
+    <aside class="notes">Both rankings hold for every alpha in (0, 1), so the missing alpha in the question (E19) does not change the answer, only the numbers. Checked in Python on the next slide (alpha = 1/2) and for alpha = 0.1 and 0.9.</aside>
+  </section>
+
+  <!-- NEW: Check it in Python, Ex 9.1 -->
+  <section>
+    <h3>Check it in Python: Example 9.1</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-4|5|6-7|8|9" data-snippet="s1_katz">
+A = np.array([[0, 1, 0, 0],
+              [1, 0, 1, 0],
+              [0, 0, 0, 0],
+              [0, 1, 0, 0]])
+alpha = 0.5                                      # Katz needs alpha &lt; 1/rho(A); here rho(A) = 1
+I = np.eye(4)                                    # the 4 x 4 identity matrix
+ones = np.ones(4)
+print(np.linalg.solve(I - alpha * A, ones))      # Katz with A:   solves (I - alpha A) K = 1
+print(np.linalg.solve(I - alpha * A.T, ones))    # Katz with A^T
+</code></pre>
+    </div>
+    <div class="fragment">
+      <p class="output-label">Output</p>
+<pre class="output" data-snippet="s1_katz">[2.33333333 2.66666667 1.         2.33333333]
+[2.33333333 2.66666667 2.33333333 1.        ]</pre>
+      <ul>
+        <li>With $A$: node 3 is last. It has no out-links, so it is no hub.</li>
+        <li>With $A^T$: node 4 is last. Nothing points to it, so it is no authority.</li>
+      </ul>
+    </div>
+    <aside class="notes">NEW, optional. np.linalg.solve solves the linear system instead of forming the inverse, which is faster and more accurate. The question gives no alpha (E19). Note for the module leader: Problem Sheet 5 Q1(d) also does Katz by matrix algebra (on another network).</aside>
+  </section>
+</section>
+
+<!-- ===================================================== Agenda 3 -->
+<section class="agenda-slide">
+  <h2>Lecture 9</h2>
+  <ul class="agenda">
+    <li class="done">Recap on centrality measures</li>
+    <li class="done">Centrality on directed networks</li>
+    <li class="current">Google's PageRank as a centrality measure</li>
+  </ul>
+</section>
+
+<!-- ===================================================== PageRank (vertical stack) -->
+<section>
+  <section>
+    <span class="notes-ref">Notes §3.1</span>
+    <h3>Google's PageRank</h3>
+    <div class="cols" style="grid-template-columns: 1fr 33%; align-items:start">
+      <ul>
+        <li><strong>PageRank</strong> is the algorithm with which Google ranks webpages</li>
+        <li>It considers the WWW as a massive (directed) network
+          <ul>
+            <li>nodes are webpages</li>
+            <li>edges are hyperlinks between pages</li>
+          </ul>
+        </li>
+        <li>Mathematically, the ranking is given as the equilibrium solution of the Markov process that results by considering a random walk on the WWW graph</li>
+        <li>The <em>transition matrix</em> is given by
+          \[ \answer{P = D^{-1}_\mathrm{out}A} \]</li>
+      </ul>
+      <figure>
+        <img src="figures/svg/TMBL9-web.svg" style="width:100%;height:auto"
+             alt="A directed network of 250 nodes grown like the web: most nodes are small, with few links, and a handful of large nodes receive very many links.">
+        <figcaption class="small">A small network grown like the web (node size: in-degree)</figcaption>
+      </figure>
+    </div>
+    <aside class="notes">Figure replaces WWW.png (an internet map on a black background, source not given). Made with networkx's scale_free_graph: a few pages collect most links, as on the real web.</aside>
+  </section>
+
+  <section>
+    <h3>Random walks on networks</h3>
+    <figure>
+      <img src="figures/svg/TMBL9-random-walk.svg" style="width:100%;height:auto"
+           alt="Three steps of a random walk on a seven-node network. Step 0: the walker is at node 1, which has three neighbours, each reached with probability one third. Step 1: it has moved to node 6, whose three neighbours each have probability one third. Step 2: it is at node 7.">
+    </figure>
+    <div class="cols" style="grid-template-columns: 1fr 30%; align-items:start">
+      <div>
+        <ul>
+          <li>Probabilities are given by $1/k_i^\mathrm{out}$</li>
+          <li>For example suppose
+            <div class="smallmatrix">\[ A = \begin{pmatrix} 0&amp;1&amp;0&amp;1&amp;0\\0&amp;0&amp;1&amp;1&amp;0\\0&amp;1&amp;0&amp;1&amp;0\\1&amp;1&amp;1&amp;0&amp;0\\0&amp;0&amp;0&amp;1&amp;0 \end{pmatrix} \]</div></li>
+          <li>then ...</li>
+        </ul>
+      </div>
+      <figure>
+        <img src="figures/svg/TMBL9-rw-example.svg" style="height:230px;width:auto"
+             alt="Directed network on five nodes: 1 to 2 and 4; 2 to 3 and 4; 3 to 2 and 4; 4 to 1, 2 and 3; 5 to 4.">
+      </figure>
+    </div>
+    <aside class="notes">Redrawn from RW1–RW3.png (screenshots with clip art) and RWExample.png (same network). On an undirected network every edge counts as out-going in both directions.</aside>
+  </section>
+
+  <section class="dense">
+    <div class="cols" style="grid-template-columns: 1fr 24%; align-items:start">
+      <div>
+        <p>... the transition matrix is</p>
+        \[ \begin{aligned}
+          P = D^{-1}_\mathrm{out}A &amp;= \begin{pmatrix} 1/2&amp;0&amp;0&amp;0&amp;0\\0&amp;1/2&amp;0&amp;0&amp;0\\0&amp;0&amp;1/2&amp;0&amp;0\\0&amp;0&amp;0&amp;1/3&amp;0\\0&amp;0&amp;0&amp;0&amp;1 \end{pmatrix}
+            \begin{pmatrix} 0&amp;1&amp;0&amp;1&amp;0\\0&amp;0&amp;1&amp;1&amp;0\\0&amp;1&amp;0&amp;1&amp;0\\1&amp;1&amp;1&amp;0&amp;0\\0&amp;0&amp;0&amp;1&amp;0 \end{pmatrix}\\
+          &amp;= \begin{pmatrix} 0&amp;1/2&amp;0&amp;1/2&amp;0\\0&amp;0&amp;1/2&amp;1/2&amp;0\\0&amp;1/2&amp;0&amp;1/2&amp;0\\1/3&amp;1/3&amp;1/3&amp;0&amp;0\\0&amp;0&amp;0&amp;1&amp;0 \end{pmatrix}
+        \end{aligned} \]
+      </div>
+      <figure>
+        <img src="figures/svg/TMBL9-rw-example.svg" style="height:210px;width:auto"
+             alt="The same directed five-node network.">
+      </figure>
+    </div>
+    <ul>
+      <li>So for example there is a 50:50 chance of moving from node 1 to either node 2 or 4</li>
+      <li>This follows since $p_{12}=p_{14}=1/2$</li>
+      <li>The matrix $P$ is <strong>row stochastic</strong> since its rows sum to one</li>
+    </ul>
+  </section>
+
+  <!-- NEW: Python, transition matrix -->
+  <section class="dense">
+    <h3>Check it in Python: the transition matrix</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-5|6|7|8-10" data-snippet="s2_transition">
+A = np.array([[0, 1, 0, 1, 0],
+              [0, 0, 1, 1, 0],
+              [0, 1, 0, 1, 0],
+              [1, 1, 1, 0, 0],
+              [0, 0, 0, 1, 0]])
+k_out = A.sum(axis=1)            # out-degrees (row sums)
+P = np.diag(1 / k_out) @ A       # P = D_out^(-1) A
+print(k_out)
+print(P.round(3))
+print(P.sum(axis=1))             # each row adds up to 1
+</code></pre>
+    </div>
+    <div class="fragment">
+      <p class="output-label">Output</p>
+<pre class="output" style="font-size:19px" data-snippet="s2_transition">[2 2 2 3 1]
+[[0.    0.5   0.    0.5   0.   ]
+ [0.    0.    0.5   0.5   0.   ]
+ [0.    0.5   0.    0.5   0.   ]
+ [0.333 0.333 0.333 0.    0.   ]
+ [0.    0.    0.    1.    0.   ]]
+[1. 1. 1. 1. 1.]</pre>
+    </div>
+    <aside class="notes">NEW, optional. np.diag(1 / k_out) builds D_out^(-1). A row of zeros in A (a dangling node) would make 1 / k_out divide by zero: that is the dangling-node problem on the next slide.</aside>
+  </section>
+
+  <section class="dense">
+    <p>Unfortunately, the above set-up does not work in general: a node with no out-links (a <strong>dangling node</strong>) makes $D_\mathrm{out}^{-1}$ undefined, and if the network is not strongly connected the walk need not settle to a single equilibrium.</p>
+    <p>This led to the following related transition matrix</p>
+    \[ \answer{G = \frac{1-\alpha}{n}\mathbf{1}\mathbf{1}^T+\alpha D^{-1}_\mathrm{out}A} \]
+    <p>$G$ is the <strong>Google matrix</strong></p>
+    <div class="fragment">
+      <p>Here the term</p>
+      \[ \frac{1-\alpha}{n}\mathbf{1}\mathbf{1}^T = (1-\alpha)\begin{pmatrix}\frac{1}{n}&amp;\cdots&amp;\frac{1}{n}\\\vdots&amp;&amp;\vdots\\\frac{1}{n}&amp;\cdots&amp;\frac{1}{n}\end{pmatrix} \]
+      <p>A proportion $\alpha$ of the time we follow the web structure and for the remaining $1-\alpha$ of the time we teleport at random</p>
+    </div>
+    <aside class="notes">Reworded (E20), please check: the original said only "P is not guaranteed to possess an equilibrium solution (dangling node issue)". Every entry of G is positive, so G is primitive and Perron–Frobenius (Lecture 5) gives a unique positive pi. Dangling rows are first replaced by (1/n) 1^T (the matrix S in Jupyter book 3.1). Google's original choice was alpha = 0.85.</aside>
+  </section>
+
+  <section class="dense">
+    <p>The PageRank vector $\boldsymbol{\pi}$ is given by</p>
+    \[ \answer{\boldsymbol{\pi}^T = \boldsymbol{\pi}^TG} \]
+    <p><em>i.e.</em> it is a left eigenvector of $G$, scaled so that its entries add up to one ($\mathbf 1^T\boldsymbol\pi=1$).</p>
+    <div class="fragment">
+      <p><strong>Note</strong> the PageRank vector is closely related to the idea of Katz centrality</p>
+      <p>To see this</p>
+      \[ \boldsymbol{\pi}^TG = \boldsymbol{\pi}^T\left(\frac{1-\alpha}{n}\mathbf{1}\mathbf{1}^T+\alpha D^{-1}_\mathrm{out}A\right) = \boldsymbol{\pi}^T \]
+      <p>Transposing the above, using $\mathbf 1^T\boldsymbol\pi=1$, and rearranging for $\boldsymbol{\pi}$ gives</p>
+      \[ \begin{aligned}
+        \boldsymbol{\pi} &amp;= \frac{1-\alpha}{n}\left(I-\alpha A^TD^{-1}_\mathrm{out}\right)^{-1}\mathbf{1}\\
+        &amp;=\beta \left(I-\alpha A^TD^{-1}_\mathrm{out}\right)^{-1}\mathbf{1}
+      \end{aligned} \]
+    </div>
+    <p class="fragment accent">This is just the formula for Katz with $A$ replaced by $A^TD^{-1}_\mathrm{out}$</p>
+    <aside class="notes">Added (E21): the normalisation 1^T pi = 1 is what turns (1 - alpha)/n 1 1^T pi into (1 - alpha)/n 1.</aside>
+  </section>
+
+  <!-- NEW: Python, PageRank -->
+  <section>
+    <h3>Check it in Python: PageRank by random walk</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+      <pre class="tall"><code class="language-python" data-trim data-line-numbers="1-9|10|12-15|17-19" data-snippet="s3_pagerank">
+A = np.array([[0, 1, 0, 1, 0],
+              [0, 0, 1, 1, 0],
+              [0, 1, 0, 1, 0],
+              [1, 1, 1, 0, 0],
+              [0, 0, 0, 1, 0]])
+n = 5
+alpha = 0.85
+P = np.diag(1 / A.sum(axis=1)) @ A
+G = (1 - alpha) / n * np.ones((n, n)) + alpha * P     # the Google matrix
+
+pi = np.ones(n) / n                    # start the walker anywhere, equally likely
+for step in range(100):
+    pi = pi @ G                        # one step of the random walk: pi^T G
+print(pi.round(4))
+
+net = nx.from_numpy_array(A, create_using=nx.DiGraph)
+pr = nx.pagerank(net, alpha=0.85)      # networkx's PageRank (nodes 0 to 4)
+print([round(pr[i], 4) for i in range(n)])
+</code></pre>
+    </div>
+    <aside class="notes">NEW, optional. Output on the next slide. Line 13: pi @ G multiplies the row vector pi by G, one step of the walk. After many steps pi stops changing: that is pi^T = pi^T G. networkx's alpha means the same as ours (follow a link with probability alpha).</aside>
+  </section>
+
+  <section>
+    <h3>Check it in Python: PageRank output</h3>
+    <p class="output-label">Output</p>
+<pre class="output" data-snippet="s3_pagerank">[0.123  0.2777 0.241  0.3282 0.03  ]
+[0.123, 0.2777, 0.241, 0.3282, 0.03]</pre>
+    <ul>
+      <li class="fragment">The random walk and networkx agree. Node 4 ranks highest: every other node links to it.</li>
+      <li class="fragment">Node 5 has no in-links, so it is reached only by teleporting: $\pi_5=\frac{1-\alpha}{n}=\frac{0.15}{5}=0.03$.</li>
+    </ul>
+    <aside class="notes">NEW, optional. The random walk (previous slide) and networkx agree to 4 decimals.</aside>
+  </section>
+
+  <!-- Katz-like formula: own slide (it ran off the bottom of the PageRank output slide) -->
+  <section>
+    <h3>Check it in Python: the Katz-like formula</h3>
+      <div class="box code">
+        <span class="box-title" role="heading" aria-level="4">The Katz-like formula gives the same vector</span>
+        <pre><code class="language-python" data-trim data-line-numbers data-snippet="s4_katzform">
+A = np.array([[0, 1, 0, 1, 0],
+              [0, 0, 1, 1, 0],
+              [0, 1, 0, 1, 0],
+              [1, 1, 1, 0, 0],
+              [0, 0, 0, 1, 0]])
+n = 5
+alpha = 0.85
+D_inv = np.diag(1 / A.sum(axis=1))                    # D_out^(-1)
+pi = (1 - alpha) / n * np.linalg.solve(np.eye(n) - alpha * A.T @ D_inv, np.ones(n))
+print(pi.round(4))                                     # Katz-like formula
+print(pi.sum().round(4))
+</code></pre>
+      </div>
+      <div class="fragment">
+        <p class="output-label">Output</p>
+<pre class="output" data-snippet="s4_katzform">[0.123  0.2777 0.241  0.3282 0.03  ]
+1.0</pre>
+      </div>
+    <aside class="notes">NEW, optional. This box solves (I - alpha A^T D_out^(-1)) pi = (1 - alpha)/n 1, the formula on the Katz slide; its entries already add up to 1.</aside>
+  </section>
+
+  <!-- NEW: history -->
+  <section>
+    <h3>History: Katz, Brin and Page, Kleinberg</h3>
+    <div class="cols" style="grid-template-columns: 1fr 330px; align-items:start; gap:1em">
+      <ul class="timeline">
+        <li><b>1953</b> Leo Katz, a statistician, proposed counting all walks to a person, longer walks weighted less, to measure status in a social network: Katz centrality.</li>
+        <li class="fragment" data-fragment-index="1"><b>1998</b> Sergey Brin and Larry Page, PhD students at Stanford, described PageRank and the Google search engine built on it, with the walker following a link 85% of the time.</li>
+        <li class="fragment" data-fragment-index="2"><b>1999</b> Jon Kleinberg's "hubs and authorities" (HITS): good hubs point to good authorities, and good authorities are pointed to by good hubs.</li>
+      </ul>
+      <div class="portraits">
+        <figure class="fragment" data-fragment-index="1">
+          <img src="figures/portraits/Brin_2005_cropped.jpg" style="max-height:200px" alt="Photograph of Sergey Brin in 2005: a young man with dark curly hair in a grey T-shirt, seated on a stage sofa.">
+          <figcaption>Sergey Brin (2005)</figcaption>
+        </figure>
+        <figure class="fragment" data-fragment-index="1">
+          <img src="figures/portraits/Page_2009.jpg" style="max-height:200px" alt="Photograph of Larry Page in 2009: a man with grey hair in a dark jacket, speaking into a microphone.">
+          <figcaption>Larry Page (2009)</figcaption>
+        </figure>
+        <figure class="fragment" data-fragment-index="2" style="grid-column: 1 / -1">
+          <img src="figures/portraits/Kleinberg_2007_cropped.jpg" style="max-height:200px;width:auto" alt="Photograph of Jon Kleinberg in 2007: a man with dark hair and glasses in a blue shirt, giving a talk in front of a projected slide.">
+          <figcaption>Jon Kleinberg (2007)</figcaption>
+        </figure>
+        <p class="credit">Photos via Wikimedia Commons: Brin, James Duncan Davidson/O'Reilly Media (CC BY 2.0, cropped);
+          Page, Stansfield PL (CC BY-SA 3.0); Kleinberg, Marc Smith (CC BY-SA 2.0, cropped).</p>
+      </div>
+    </div>
+    <aside class="notes">NEW, optional. Sources: L. Katz, Psychometrika 18 (1953) 39–43; S. Brin and L. Page, Computer Networks and ISDN Systems 30 (1998) 107–117; J. Kleinberg, J. ACM 46 (1999) 604–632. Please check before use. Portraits: credits and links in figures/portraits/CREDITS.md; no freely licensed photo of Leo Katz was found.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== NEW: quick check -->
+<section class="dense">
+  <div class="box check">
+    <span class="box-title" role="heading" aria-level="3">Quick check (4 minutes)</span>
+    <p>(a) A webpage links to exactly three other pages. What are the nonzero entries in its row of $P$?</p>
+    <p>(b) With $\alpha=0.85$ and $n=4$, what is the smallest possible entry of $G$? Why does this mean $\boldsymbol\pi$ is unique and positive?</p>
+    <p>(c) In Example 9.1, which node is a dangling node, and what goes wrong with $P=D_\mathrm{out}^{-1}A$?</p>
+  </div>
+  <div class="fragment">
+    <p><strong>Answers.</strong>
+      (a) Three entries equal to $\frac13$.
+      (b) $\frac{1-\alpha}{n}=\frac{0.15}{4}=0.0375$. Every entry of $G$ is positive, so $G$ is primitive, and Perron–Frobenius (Lecture 5) gives a simple eigenvalue $1$ with a positive eigenvector.
+      (c) Node 3 (row 3 of $A$ is zero): $k_3^\mathrm{out}=0$, so $D_\mathrm{out}^{-1}$ does not exist.</p>
+  </div>
+  <aside class="notes">NEW, optional. No Katz computation, to keep clear of Problem Sheet 5 Q1–3. (b): the largest eigenvalue of a row-stochastic matrix is 1.</aside>
+</section>
+
+<!-- ===================================================== NEW: common mistakes -->
+<section class="dense">
+  <h3>Common mistakes</h3>
+  <div class="cols even" style="align-items:start">
+    <div class="box key">
+      <span class="box-title" role="heading" aria-level="4">Common mistakes</span>
+      <ul>
+        <li>Swapping hubs and authorities: with $a_{ij}=1$ for $i\to j$, $A$ scores out-links (hubs), $A^T$ in-links (authorities).</li>
+        <li>Using a right eigenvector: PageRank is a <em>left</em> eigenvector, $\boldsymbol\pi^T=\boldsymbol\pi^TG$, i.e. $G^T\boldsymbol\pi=\boldsymbol\pi$.</li>
+        <li>Forgetting to scale $\boldsymbol\pi$ so its entries add up to $1$.</li>
+        <li>Choosing $\alpha\ge1/\rho(A)$ in Katz centrality: the series diverges.</li>
+      </ul>
+    </div>
+    <div class="box check">
+      <span class="box-title" role="heading" aria-level="4">Sanity checks</span>
+      <ul>
+        <li>Every row of $P$ and of $G$ adds up to $1$.</li>
+        <li>All entries of $\boldsymbol\pi$ are positive and add up to $1$.</li>
+        <li>A node with no in-links has PageRank $\frac{1-\alpha}{n}$.</li>
+        <li>Python: <code>nx.pagerank</code> numbers the nodes from $0$; its <code>alpha</code> is our $\alpha$.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== Review -->
+<section class="review">
+  <h2>Lecture 9 Review</h2>
+  <ul>
+    <li>In this lecture we covered
+      <ul>
+        <li>Recap on centrality measures</li>
+        <li>Centrality on directed networks</li>
+        <li>Google's PageRank as a centrality measure</li>
+      </ul>
+    </li>
+    <li>After this lecture you should
+      <ul>
+        <li>be able to explain the differences between centrality measures in directed networks</li>
+        <li>be able to explain the concept of Google’s PageRank algorithm, and describe how it relates to eigenvector centrality in network analysis</li>
+      </ul>
+    </li>
+  </ul>
+  <p class="small muted">Practise: the quick check in this lecture · Seminar: <a href="https://jjcrofts77.github.io/TMB-MATH34041/content/notebooks/Chapter3/CentralityMeasures.html">Jupyter book 3.1, Centrality measures (PageRank)</a></p>
+  <aside class="notes">Review unchanged (word for word). Flag (E22): it says "eigenvector centrality", but the lecture relates PageRank to Katz centrality.</aside>
+</section>
+
+</div>
+</div>
+
+<script src="dist/reveal.js"></script>
+<script src="plugin/notes/notes.js"></script>
+<script src="plugin/highlight/highlight.js"></script>
+<script src="plugin/math/math.js"></script>
+<script>
+  Reveal.initialize({
+    width: 1280,
+    height: 720,
+    hash: true,
+    slideNumber: 'c/t',
+    center: false,
+    transition: 'fade',
+    transitionSpeed: 'fast',
+    mathjax3: {
+      mathjax: 'plugin/math/mathjax/tex-mml-chtml.js',   // local copy: works offline
+      tex: {
+        macros: {
+          // boxed final answer
+          answer: ['\\bbox[4px,border:2px solid navy]{#1}', 1]   // named colour: MathJax reads '#' as a parameter and splits options on commas
+        }
+      }
+    },
+    plugins: [ RevealMath.MathJax3, RevealHighlight, RevealNotes ]
+  });
+</script>
 </body>
 </html>

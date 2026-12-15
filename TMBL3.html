@@ -1,469 +1,557 @@
 <!DOCTYPE html>
-<html>
+<!--
+  Restyled Lecture 3 (paths and distance; Watts-Strogatz clustering; transitivity), December 2026.
+  Lab template (tmb-teaching.css) plus "Check it in Python" boxes (lab meeting 2026-12-14, GP-008), as in TMBL4-7.
+  Original in ../archive-2026-12-14-TMBL3-before-restyle.zip; also in Dropbox version history.
+  New teaching material is marked NEW; every NEW slide is optional and can be skipped. Review slide unchanged.
+  Also fixes: v3 CSS with v4 JS, Reveal.initialize called twice, \color{white} boxes, neon green, <font> tags,
+  four absolutely positioned images, stray </span> (agenda) and <span> wrapping an <li>, empty <title>, zoom blocked,
+  no alt text; MathJax bundled locally (offline).
+
+  Corrections (please check; E5-E7 in agent-notes.md):
+    1. E5: "except possible the first and the last node" -> possibly; "the shortest path ... is called the distance"
+       -> the distance is the LENGTH of a shortest path.
+    2. E6: number of two-paths at node i was written binom(n,2) = k_i! / (k_i (k_i-2)!) -> binom(k_i,2) = k_i! / (2!(k_i-2)!).
+    3. E7: "Tr(A^k) sum_{i=1}^{2} lambda_i^k" -> Tr(A^k) = sum_{i=1}^{n} lambda_i^k ("=" missing, upper limit n).
+    4. Triangles at node i written t (no subscript; t is also the polynomial variable in L5) -> t_i.
+    5. C_i = 2 t_i / (k_i(k_i-1)) is undefined for k_i < 2: the convention C_i = 0 is now stated (used in Ex 3.3
+       for nodes 5-8, and by networkx).
+    6. Diameter box had no left-hand side -> diam(N) = max d(v_i, v_j). <l> and diam need a connected network: said.
+    7. Typos: "centered"/"centred" mixed -> centred; "natual"; "know as"; "3 possible; 1 triangles"; Watts-Strogatz
+       with an en dash.
+    8. Flag, not changed: small-world written <l> ∝ ln n here and log n in L5 (same thing up to a constant).
+  Checked in Python: Ex 3.1 distance matrix, diameter 3, <l> = 1.6; Ex 3.3 C_i, <C> = 1/6, T = 1/3 (all as on the slides).
+  Solutions added (2026-12-15, module leader's request: solutions to examples where missing): NEW optional slides with
+  the working for the Ex 3.1 exercise (diameter 3, <l> = 48/30 = 1.6) and for "compute the number of triangles using
+  the adjacency matrix" (diag(A^3) = (4,2,4,2,0,0,0,0), Tr = 12, 2 triangles). Still no Python for Tr(A^3).
+    9. Typo in the Ex 3.3 solution: "(A^3)_ii - # of closed walks" -> "=".
+  Figures: all eleven PNGs (black backgrounds, coloured frames) redrawn as SVG with the same networks and node positions:
+  Ex3p1a/b, Path, Walk, Triangles0/3/1, TwoPath1-3, Ex3p3Network. Path and Walk now carry captions.
+  NEW: three Python slides (Ex 3.1; Ex 3.3; C vs T on a windmill network), quick check (avoids PS3), common mistakes.
+  Code: ../scripts/tmbl3/*.py. Figures and checks: ../scripts/makefigs_tmbl3.py (--check confirms that the code and
+  output shown here match the tested files).
+-->
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
-  <title></title>
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta
-    name="apple-mobile-web-app-status-bar-style"
-    content="black-translucent" />
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <link rel="stylesheet" href="reveal.js/css/reveal.css"/>
-  <link rel="stylesheet" href="reveal.js/css/theme/simple.css" id="theme">
-  <link rel="stylesheet" href="main.css">
+  <title>Topics in Mathematical Biology, Lecture 3: Paths, distance and clustering</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="dist/reset.css">
+  <link rel="stylesheet" href="dist/reveal.css">
+  <link rel="stylesheet" href="dist/theme/white.css">
+  <link rel="stylesheet" href="tmb-teaching.css">
+  <style>
+    .fig-row { display: flex; justify-content: center; align-items: flex-end; gap: 1.2em; }
+    .fig-row figure { margin: 0; text-align: center; }
+    .fig-row figcaption { font-size: 0.62em; }
+    .mat { font-size: 0.8em; }
+  </style>
 </head>
 <body>
+<div class="reveal">
+<div class="slides">
 
- <div class="reveal">
-    <div class="slides">
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<section>
-		 <h1 class="r-fit-text">Topics in Mathematical Biology</h1>
-		<h2>Lecture 3</h2>
-		<p style="font-size:48px; color: #00FF00">Jonathan Crofts</p>        
-		<p style="color: #00FF00">Nottingham Trent University</p>
-    </section>
-	  
-	<!-- ################################################### -->
-    <!-- ################################################### -->				
-	<section align="left">
-		<h1 class="r-fit-text">Topics in Mathematical Biology L3</h1>
-		<br>
-		<ul>
-			<span style="color: #00FF00"> <li>Network traversals: walks and paths (ctd)</li></span>
-			<br>
-			<li>Watts-Strogatz clustering</li>			
-			<br>
-			<li>Transitivity index</li>			
-		</ul>		
-	</section>	
-	
-	<section>
-		<section  align="left">
-		<h3>Network traversals (ctd)</h3>
-		<ul>
-			<li>A <em style="color: #00FF00">path</em> is a walk in which all nodes and edges are distinct -- except possible the first and the last node</li><br>
-			<li>The <em style="color: #00FF00">shortest path</em> connecting two nodes is called the <em style="color: #00FF00">distance</em> between two nodes, and is denoted
-			by $d(v_i,v_j)$ or $d_{ij}$</li><br>
-			<span class="fragment fade-in">
-			<li>Two historically important measures in network science are</li>
-			<ul>
-				<li>The <em style="color: #00FF00">average (or characteristic) path-length</em>:</li>
-				\[
-				\color{red}{\boxed{\color{white}{
-				\langle l\rangle = \frac{1}{n(n-1)}\sum_{i,j}d(v_i,v_j)}}}
-				\]
-				<li>And the network <em style="color: #00FF00">diameter</em></li>
-				\[
-				\color{red}{\boxed{\color{white}{
-				 \max_{i,j} d(v_i, v_j)}}}
-				\]
-			</ul>
-			</span>
-		</ul>
-				
-		</section>
-	
-		<section  align="left">				
-			<h3>Example 3.1</h3>
-			<p>The adjacency matrix is</p>
-			<font size="5">
-			\[
-				A = \begin{pmatrix}
-				0&1&0&1&0&0\\
-				1&0&0&1&0&0\\
-				0&0&0&1&1&1\\
-				1&1&1&0&1&0\\
-				0&0&1&1&0&1\\
-				0&0&1&0&1&0\\
-				\end{pmatrix}
-			\]
-			</font>
-			<img style="margin:0px;padding:0px;position:absolute;top:50px;left:825px"				
-				height="275" src="figures/Ex3p1aNetwork.png">
-			<span class="fragment fade-in">
-			<p>and the distance matrix is</p>
-			<font size="5">
-			\[
-			D = \begin{pmatrix}
-				0&1&2&1&2&3\\
-				1&0&2&1&2&3\\
-				2&2&0&1&1&1\\
-				1&1&1&0&1&2\\
-				2&2&1&1&0&1\\
-				3&3&1&2&1&0\\
-				\end{pmatrix}
-			\]	
-			</font>				
-		
-		<p style="color:#00FF00">The diameter of this network is 3 and the average path-length is 1.6 (exercise)</p>	
-		<img style="margin:0px;padding:0px;position:absolute;top:400px;left:850px"				
-				height="200" src="figures/Ex3p1bNetwork.png">				
-		</span>		
-		</section>
-		
-		<section  align="left">				
-		<h3>Note</h3>
-		<center>
-		<img style="margin:30px;padding:30px"				
-				height="400" src="figures/Path.png">
-				<img style="margin:30px;padding:30px"				
-				height="400" src="figures/Walk.png">
-		</center>
-		<font size="5.5">
-		\[
-		\text{Edge lists:}\quad\left\{(v_1, v_4),(v_4, v_3),(v_3, v_6)\right\}\qquad
-		\left\{(v_1, v_4),(v_4, v_2),(v_2, v_4),(v_4, v_3),(v_3, v_6)\right\}
-		\]
-		</font>
-		</section>	
-		
-	</section>
-	
-	<section align="left">
-		<h1 class="r-fit-text">Topics in Mathematical Biology L3</h1>
-		<br>
-		<ul>
-			<li>Network traversals: walks and paths (ctd)</li>
-			<br>
-			<li style="color: #00FF00">Watts-Strogatz clustering</li>			
-			<br>
-			<li>Transitivity index</li>			
-		</ul>		
-	</section>	
-	
-	<section>
-		<section  align="left">
-		<h3>Watts-Strogatz clustering</h3>
-		<ul>
-			<li>Clustering as a concept has its roots in social networks, the idea being that you are more likely to be friends 
-			with a friend's friend than a random person</li><br>
-			<li>In terms of network structure this results in the formation of lots of triangles</li><br>
-			<li>To measure the density of triangles present at a node we can use the quantity</li>
-		</ul>	
-		<center>
-		<textBox touch-action="none" >
-		<p></p>
-		\[
-			\quad C_i = \frac{\# \text{ of } \Delta\text{s centered at node } i}
-			{\text{total } \# \text{ possible } \Delta\text{s centered on node } i}\quad
-		\]		
-		<p></p>
-		</textBox>	
-		</center>
-		<p class="fragment fade-in" style="color:#00FF00">This is the local WS clustering of a node</p>
-		
-					
-		</section>
-	
-		<section  align="left">	
-		<p>Let us formulate a mathematical expression for the above</p>
-		<center>
-		<textBox touch-action="none" >
-		<p></p>
-		\[
-			\quad C_i = \frac{\# \text{ of } \Delta\text{s centered at node } i}
-			{\text{total } \# \text{ possible } \Delta\text{s centered on node } i}\quad
-		\]		
-		<p></p>
-		</textBox>	
-		</center>				
-		<p>But before we do that, what exactly do we mean by `possible triangle'?</p>
-		
-		<span class="fragment fade-in">
-		<h3>Example 3.2</h3>
-		<font size="4">
-		<p>Consider node 4 in the following networks</p>
-		<center>
-		<img style="margin:0px;padding:20px"				
-				height="150" src="figures/Triangles0.png">
-		<img style="margin:0px;padding:20px"				
-				height="150" src="figures/Triangles3.png">
-		<img style="margin:0px;padding:20px"				
-				height="150" src="figures/Triangles1.png">
-		\[
-		3\text{ possible; } 0\text{ triangles}\qquad 3\text{ possible; } 3\text{ triangles}\qquad
-		3\text{ possible; } 1\text{ triangles}
-		\]
-		</center>
-		</font>
-		</span>
-		</section>
-		
-		<section  align="left">				
-		<ul>	
-			<li>We see that the number of possible triangles (or <em>two-paths</em>) is related to the degree
-			of the node
-			</li><br>
-			<li>In fact, it is given by</li><br>
-			\[
-			\begin{align*}
-			\binom{n}{2}&=\frac{k_i!}{k_i(k_i-2)!} \qquad (k_i \text{ degree of node } i)\\
-			&= \frac{k_i(k_i-1)}{2}			
-			\end{align*}
-			\]
-			
-			<span class="fragment fade-in">
-			<li>Thus, if we denote the number of triangles at node $i$ by $t$ then we have</li><br><br>
-			
-			<center>
-			\[
-			\color{red}{\boxed{\color{white}{
-			\quad C_i = \frac{2t}{k_i(k_i-1)}\quad}}} \qquad \color{white}{\text{this is the `local' Watts-Strogatz clustering}}
-			\]
-			</center>
-			</span>
-		</ul>	
-		</section>
-		
-		<section  align="left">				
-		<p>As is common in network science we obtain a global measure of clustering by averaging over the local measure</p>
-			
-		<p>Thus</p>
-			
-		<center>
-		\[
-			\color{red}{\boxed{\color{white}{
-			\quad \langle C\rangle = \frac{1}{n}\sum_{i=1}^n C_i\quad}}} \qquad \color{white}{\text{this is the `global' Watts-Strogatz clustering}}
-		\]
-		</center>
-		
-		<p>In the above $C_i$ denotes the local WS clustering of the $i$th node</p>
-		
-		<p class="fragment fade-in" style="color:#00FF00">There is however a more natual way to measure global clustering ...</p>
-		</section>
-	
-	</section>	
-			
-	<section align="left">
-		<h1 class="r-fit-text">Topics in Mathematical Biology L3</h1>
-		<br>
-		<ul>
-			<li>Network traversals: walks and paths (ctd)</li>
-			<br>
-			<li>Watts-Strogatz clustering</li>
-			<br>										
-			<li style="color: #00FF00"> Transitivity index</li></span>
-		</ul>
-	</section>
-	
-	<section  align="left">					
-	<h3>Transitivity index</h3>
-	<font size="4">
-	<p>Denote by</p>
-	\[
-		|P_2| - \text{ total $\#$ of two-paths in the network}
-	\]
-	<p>and by</p>
-	\[
-		|C_3| - \text{ total $\#$ of triangles in the network}
-	\]
-	<p>Then we define a global measure of clustering, know as the 
-	<em style="color:#00FF00">transitivity index</em>, as follows</p>
-	\[
-		\color{red}{\boxed{\color{white}{
-		\quad T = \frac{3|C_3|}{|P_2|}}}}\quad
-	\]
-		
-	<span class="fragment fade-in">
-	<h3>Note</h3>
-	<p>The factor of three accounts for the fact that each triangle contains 3 two-paths</p>
-	<center>
-	<img style="margin:0px;padding:0px"				
-			height="150" src="figures/TwoPath1.png">
-	<img style="margin:0px;padding:0px"				
-			height="150" src="figures/TwoPath2.png">
-	<img style="margin:0px;padding:0px"				
-			height="150" src="figures/TwoPath3.png">
-	</center>
-	</span>
-	</font>
-	</section>
-		
-	<section>
-	
-		<section  align="left">	
-			<h3>Example 3.3</h3>	
-			<p>Let $N = (V, E)$ be the network shown below</p>
-			
-			<leftSide style="width:40%;text-align:center">			
-			<img style="margin:0px;padding:20px"				
-				height="300" src="figures/Ex3p3Network.png">
-			</leftSide>
-			
-			<rightSide style="width:60%;text-align:center">				
-			<p>The adjacency matrix of which is</p>
-			<font size="4">
-			\[
-				A = \begin{pmatrix}
-					0&1&1&1&1&0&0&0\\
-					1&0&1&0&0&1&0&0\\
-					1&1&0&1&0&0&1&0\\
-					1&0&1&0&0&0&0&1\\
-					1&0&0&0&0&0&0&0\\
-					0&1&0&0&0&0&0&0\\
-					0&0&1&0&0&0&0&0\\
-					0&0&0&1&0&0&0&0\\
-					\end{pmatrix}
-			\]
-			</font>
-			<br>
-			<ol>
-				<li><p>Compute $C_i$ for each node and compute the global WS clustering coefficient</p></li>
-				<li>Compute the transitivity index</li>
-			</ol>
-			</rightSide>
-			
-		</section>
-		
-		<section  align="left">	
-		<h3>Solution</h3>
-		<font size="5">
-		<p>(1) Clearly, $C_5 = C_6 = C_7 = C_8 = 0$</p>
-			
-		<p>Also, </p>
-		\[
-		C_2 = C_4 = \frac{1}{3}
-		\]
-		and
-		\[
-		 C_1 = C_3 = \frac{1}{3}
-		\]
-		
-		<span class="fragment fade-in">
-		<p>Therefore</p>
-		\[
-		\begin{align*}
-			\langle C\rangle &= \frac{1}{8}\left(\frac{1}{3}+\frac{1}{3}+\frac{1}{3}+\frac{1}{3}+0+0+0+0\right)\\
-			&=\frac{1}{6}
-		\end{align*}
-		\]
-		<p style="color:#00FF00">This is the global WS clustering coefficient</p>
-		</span>
-		</font>
-		<img style="margin:0px;padding:0px;position:absolute;top:100px;left:700px"				
-				height="275" src="figures/Ex3p3Network.png">
-		</section>	
+<section class="title-slide">
+  <h1>Topics in Mathematical Biology</h1>
+  <p class="module-code">MATH34041</p>
+  <p class="lecture">Lecture 3: Paths, distance and clustering</p>
+  <p class="who">Jonathan Crofts<br>Nottingham Trent University</p>
+  <aside class="notes">
+    NEW and optional: Python checks of Examples 3.1 and 3.3, a windmill network showing that C and T can be very different,
+    the quick check and the common mistakes. Seminar material: Jupyter book 1.3 and 1.4.
+  </aside>
+</section>
 
-		<section align="left">
-		<h3>Solution (ctd)</h3>
-		<p>(2) To compute the transitivity we use the fact that</p>
-		\[
-			|C_3| = \frac{1}{6}\mathrm{Tr}(A^3)
-		\]
-		<p>To see this recall</p>
-		\[
-			\mathrm{Tr}(A^3) = \sum_{i}\left(A^3\right)_{ii}
-		\]
-		<p>and</p>
-		\[
-			\left(A^3\right)_{ii} - \text{ $\#$ of closed walks of length 3 centred at node $i$}
-		\]
-		
-		<p style="color:#00FF00">In other words the trace of A to the power 3 is proportional to the number of triangles in a 
-		network - it actually over counts</p>
-		
-		</section>
-		
-		<section align="left">
-		<h3>Solution (ctd)</h3>
-		<p>In this case it is easier to count the triangles by looking at the plot</p>
-		\[
-			|C_3| = \frac{\mathrm{Tr}(A^3)}{6} = 2
-		\]
-		
-		<p>To obtain the number of two-paths:</p>
-		\[
-			\begin{align*}
-			|P_2| &=\sum_{i=1}^n\binom{k_i}{2}\\
-			&=\sum_{i=1}^n\frac{k_i(k_i-1)}{2}\\
-			&=18 \qquad\implies \qquad T = \frac{3|C_3|}{|P_2|} = \frac{3\times 2}{18} = 
-			\color{red}{\boxed{\color{white}{\frac{1}{3}}}}
-			\end{align*}
-		\]
-		
-		<p class="fragment fade-in" style="color:#00FF00">Exercise: compute the number of triangles using the adjacency matrix</p>
-		
-		<img style="margin:0px;padding:0px;position:absolute;top:150px;left:700px"				
-				height="200" src="figures/Ex3p3Network.png">
-		</section>
-		
-	</section>
-	
-	<section align="left">
-	<h3>Note</h3>
-	<ul>
-		<li>$C$ is typically not equal to $T$; in fact, they can be wildly different.</li><br>
-		<li class="fragment fade-in">A network for which $C$ (or $T$) is large and for which the average path-length is small is called 
-		<em style="color: #00FF00">small-world network</em></li><br>
-		<li class="fragment fade-in"><p>Mathematicians say a network is small-world if</p>
-		\[
-			\color{red}{\boxed{\color{white}{
-			\langle l\rangle \propto \ln{n}
-			}}}
-		\]
-		<p>Here, $n$ is the size of the network.</p>
-		</li>
-		<li class="fragment fade-in"><p>The following identities are often useful when computing clustering</p>
-		\[
-		\color{red}{\boxed{\color{white}{
-			\mathrm{Tr}(A) = \sum_{i=1}^n\lambda_i \quad \text{ and } \quad \mathrm{Tr}(A^k)\sum_{i=1}^2\lambda_i^k
-		}}}
-		\]
-		<p>Here the $\lambda_i$ are the eigenvalues of $A$</p>
-		</li>
-	</ul>
-			
-			
-	</section>
-			
-	<section>
-		<h2 style="color:#00FF00">Lecture 3 Review</h2>
-		<br>				
-		<ul>						
-			<li>In this lecture we covered</li>
-				<ul>
-					<li>Network traversals: walks and paths (ctd)</li>
-					<li>Watts-Strogatz clustering</li>
-					<li>Transitivity index</li>																	
-				</ul><br>
-			<li>After this lecture you should</li>
-				<ul>
-					<li>understand the important concept of network clustering</li>						
-					<li>know the difference between WS clustering and network transitivity</li>					
-				</ul><br>					
-		</ul>			
-	</section>
-						
-		</div>
-	</div>
+<!-- ===================================================== Agenda 1 -->
+<section class="agenda-slide">
+  <h2>Lecture 3</h2>
+  <ul class="agenda">
+    <li class="current">Network traversals: walks and paths (ctd)</li>
+    <li>Watts–Strogatz clustering</li>
+    <li>Transitivity index</li>
+  </ul>
+</section>
 
-	<script src="dist/reveal.js"></script>
-	<script src="plugin/notes/notes.js"></script>
-	<script src="plugin/markdown/markdown.js"></script>
-	<script src="plugin/highlight/highlight.js"></script>
-	<script>
-		// More info about initialization & config:
-		// - https://revealjs.com/initialization/
-		// - https://revealjs.com/config/
-		Reveal.initialize({
-			hash: true,
-				// Learn about plugins: https://revealjs.com/plugins/
-			plugins: [ RevealMarkdown, RevealHighlight, RevealNotes ]
-		});
-	</script>
-          <script src="plugin/math/math.js"></script>
-          <script>
-            Reveal.initialize({ plugins:[ RevealMath.MathJax3] });
-          </script>
+<!-- ===================================================== Traversals (vertical stack) -->
+<section>
+  <section>
+    <span class="notes-ref">Notes §1.3</span>
+    <h3>Network traversals (ctd)</h3>
+    <ul>
+      <li>A <strong>path</strong> is a walk in which all nodes and edges are distinct – except possibly the first and the last node</li>
+      <li>The length of a <strong>shortest path</strong> connecting two nodes is called the <strong>distance</strong> between two nodes, and is denoted by $d(v_i,v_j)$ or $d_{ij}$</li>
+    </ul>
+    <div class="fragment">
+      <p>Two historically important measures in network science are (for a connected network)</p>
+      <ul>
+        <li>The <strong>average (or characteristic) path-length</strong>:
+          \[ \answer{\langle l\rangle = \frac{1}{n(n-1)}\sum_{i\neq j}d(v_i,v_j)} \]</li>
+        <li>And the network <strong>diameter</strong>
+          \[ \answer{\mathrm{diam}(N)=\max_{i,j} d(v_i, v_j)} \]</li>
+      </ul>
+    </div>
+    <aside class="notes">Corrected (E5): "except possible"; the distance is the length of a shortest path (there may be several shortest paths). Sum over ordered pairs i ≠ j, hence n(n-1).</aside>
+  </section>
+
+  <section class="dense">
+    <div class="box example">
+      <span class="box-title" role="heading" aria-level="3">Example 3.1</span>
+    </div>
+    <div class="cols" style="grid-template-columns: 1fr 1fr 190px; align-items:start; gap:0.8em">
+      <div class="mat">
+        <p>The adjacency matrix is</p>
+        \[ A = \begin{pmatrix}
+          0&amp;1&amp;0&amp;1&amp;0&amp;0\\ 1&amp;0&amp;0&amp;1&amp;0&amp;0\\ 0&amp;0&amp;0&amp;1&amp;1&amp;1\\
+          1&amp;1&amp;1&amp;0&amp;1&amp;0\\ 0&amp;0&amp;1&amp;1&amp;0&amp;1\\ 0&amp;0&amp;1&amp;0&amp;1&amp;0
+        \end{pmatrix} \]
+      </div>
+      <div class="mat fragment" data-fragment-index="1">
+        <p>and the distance matrix is</p>
+        \[ D = \begin{pmatrix}
+          0&amp;1&amp;2&amp;1&amp;2&amp;3\\ 1&amp;0&amp;2&amp;1&amp;2&amp;3\\ 2&amp;2&amp;0&amp;1&amp;1&amp;1\\
+          1&amp;1&amp;1&amp;0&amp;1&amp;2\\ 2&amp;2&amp;1&amp;1&amp;0&amp;1\\ 3&amp;3&amp;1&amp;2&amp;1&amp;0
+        \end{pmatrix} \]
+      </div>
+      <div>
+        <img src="figures/svg/TMBL3-ex31.svg" style="height:290px;width:auto;margin:0"
+             alt="Network on six nodes with edges 1–2, 1–4, 2–4, 3–4, 3–5, 3–6, 4–5 and 5–6.">
+      </div>
+    </div>
+    <div class="cols fragment" data-fragment-index="1" style="grid-template-columns: 1fr 190px; align-items:center">
+      <p class="accent">The diameter of this network is 3 and the average path-length is 1.6 (exercise)</p>
+      <img src="figures/svg/TMBL3-ex31-diam.svg" style="height:230px;width:auto;margin:0"
+           alt="The same network with the shortest path 1–4–3–6 highlighted: nodes 1 and 6 are at distance 3, the diameter.">
+    </div>
+  </section>
+
+  <section>
+    <h3>Note</h3>
+    <div class="fig-row">
+      <figure>
+        <img src="figures/svg/TMBL3-path.svg" style="height:330px;width:auto"
+             alt="Path from node 1 to node 6: 1 to 4, 4 to 3, 3 to 6, highlighted with arrows.">
+        <figcaption>A path</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/svg/TMBL3-walk.svg" style="height:330px;width:auto"
+             alt="Walk from node 1 to node 6: 1 to 4, 4 to 2, back from 2 to 4, then 4 to 3 and 3 to 6, highlighted with arrows. Node 4 and the edge 2–4 are used twice.">
+        <figcaption>A walk that is not a path</figcaption>
+      </figure>
+    </div>
+    \[ \text{Edge lists:}\quad\left\{(v_1, v_4),(v_4, v_3),(v_3, v_6)\right\}\qquad
+       \left\{(v_1, v_4),(v_4, v_2),(v_2, v_4),(v_4, v_3),(v_3, v_6)\right\} \]
+  </section>
+
+  <!-- NEW: solution to the Example 3.1 exercise -->
+  <section class="dense">
+    <h3>Example 3.1: solution to the exercise</h3>
+    <div class="cols" style="grid-template-columns: 1fr 190px; align-items:start; gap:0.8em">
+      <div>
+        <p class="fragment"><strong>Diameter.</strong> The largest entry of $D$ is $3$ (nodes $1,6$ and nodes $2,6$), so $\answer{\mathrm{diam}(N)=3}$.</p>
+        <div class="fragment">
+          <p><strong>Average path-length.</strong> $D$ is symmetric, so add the entries above the diagonal, row by row:</p>
+          \[ \underbrace{(1+2+1+2+3)}_{\text{row }1}+\underbrace{(2+1+2+3)}_{\text{row }2}+\underbrace{(1+1+1)}_{\text{row }3}+\underbrace{(1+2)}_{\text{row }4}+\underbrace{1}_{\text{row }5}=9+8+3+3+1=24 \]
+        </div>
+        <div class="fragment">
+          <p>The sum over all ordered pairs $i\neq j$ is twice this, $48$, and there are $n(n-1)=6\times5=30$ ordered pairs:</p>
+          \[ \langle l\rangle=\frac{1}{n(n-1)}\sum_{i\neq j}d(v_i,v_j)=\frac{48}{30}=\answer{1.6} \]
+        </div>
+      </div>
+      <img src="figures/svg/TMBL3-ex31-diam.svg" style="height:230px;width:auto;margin:0"
+           alt="The Example 3.1 network with the shortest path 1–4–3–6 highlighted: nodes 1 and 6 are at distance 3, the diameter.">
+    </div>
+    <aside class="notes">NEW, optional: the original left this as an exercise. Equivalently, average over the 15 unordered pairs: 24/15 = 1.6. Checked in Python on the next slide.</aside>
+  </section>
+
+  <!-- NEW: Check it in Python, Ex 3.1 -->
+  <section class="dense">
+    <h3>Check it in Python: Example 3.1</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-3|4-5|6|7" data-snippet="s1_ex31">
+net = nx.Graph()
+net.add_edges_from([(1, 2), (1, 4), (2, 4), (3, 4), (3, 5), (3, 6), (4, 5), (5, 6)])
+nodes = [1, 2, 3, 4, 5, 6]
+D = nx.floyd_warshall_numpy(net, nodelist=nodes)    # all the distances d_ij
+print(D.astype(int))                                # whole numbers, for printing
+print(nx.diameter(net))                             # largest distance
+print(nx.average_shortest_path_length(net))         # average over the n(n-1) pairs
+</code></pre>
+    </div>
+    <div class="fragment cols" style="grid-template-columns: 30% 1fr; align-items:start">
+      <div>
+        <p class="output-label">Output</p>
+<pre class="output" data-snippet="s1_ex31">[[0 1 2 1 2 3]
+ [1 0 2 1 2 3]
+ [2 2 0 1 1 1]
+ [1 1 1 0 1 2]
+ [2 2 1 1 0 1]
+ [3 3 1 2 1 0]]
+3
+1.6</pre>
+      </div>
+      <p style="margin-top:1.4em">The same $D$, diameter and $\langle l\rangle$: the entries of $D$ add up to $48$, and $48/(6\times5)=1.6$.</p>
+    </div>
+    <aside class="notes">NEW, optional (it gives away the "exercise" on the previous slide, so show it afterwards). floyd_warshall_numpy is one algorithm for all shortest paths at once; the name is not important. average_shortest_path_length raises an error if the network is not connected.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== Agenda 2 -->
+<section class="agenda-slide">
+  <h2>Lecture 3</h2>
+  <ul class="agenda">
+    <li class="done">Network traversals: walks and paths (ctd)</li>
+    <li class="current">Watts–Strogatz clustering</li>
+    <li>Transitivity index</li>
+  </ul>
+</section>
+
+<!-- ===================================================== WS clustering (vertical stack) -->
+<section>
+  <section>
+    <span class="notes-ref">Notes §1.4</span>
+    <h3>Watts–Strogatz clustering</h3>
+    <ul>
+      <li>Clustering as a concept has its roots in social networks, the idea being that you are more likely to be friends with a friend's friend than a random person</li>
+      <li>In terms of network structure this results in the formation of lots of triangles</li>
+      <li>To measure the density of triangles present at a node we can use the quantity</li>
+    </ul>
+    \[ C_i = \frac{\# \text{ of } \Delta\text{s centred at node } i}{\text{total } \# \text{ possible } \Delta\text{s centred on node } i} \]
+    <p class="fragment accent">This is the local WS clustering of a node</p>
+  </section>
+
+  <section>
+    <p>Let us formulate a mathematical expression for the above</p>
+    \[ C_i = \frac{\# \text{ of } \Delta\text{s centred at node } i}{\text{total } \# \text{ possible } \Delta\text{s centred on node } i} \]
+    <p>But before we do that, what exactly do we mean by 'possible triangle'?</p>
+    <div class="fragment">
+      <div class="box example">
+        <span class="box-title" role="heading" aria-level="3">Example 3.2</span>
+        <p>Consider node 4 in the following networks</p>
+      </div>
+      <div class="fig-row">
+        <figure>
+          <img src="figures/svg/TMBL3-tri0.svg" style="height:150px;width:auto" alt="Node 4 joined to nodes 1, 2 and 3, with no other edges.">
+          <figcaption>3 possible; 0 triangles</figcaption>
+        </figure>
+        <figure>
+          <img src="figures/svg/TMBL3-tri3.svg" style="height:150px;width:auto" alt="Node 4 joined to nodes 1, 2 and 3, which are also all joined to each other.">
+          <figcaption>3 possible; 3 triangles</figcaption>
+        </figure>
+        <figure>
+          <img src="figures/svg/TMBL3-tri1.svg" style="height:150px;width:auto" alt="Node 4 joined to nodes 1, 2 and 3, with one more edge between 2 and 3.">
+          <figcaption>3 possible; 1 triangle</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <ul>
+      <li>We see that the number of possible triangles (or <em>two-paths</em>) is related to the degree of the node</li>
+      <li>In fact, it is given by
+        \[ \binom{k_i}{2}=\frac{k_i!}{2!\,(k_i-2)!} = \frac{k_i(k_i-1)}{2} \qquad (k_i \text{ degree of node } i) \]</li>
+    </ul>
+    <div class="fragment">
+      <ul>
+        <li>Thus, if we denote the number of triangles at node $i$ by $t_i$ then we have</li>
+      </ul>
+      \[ \answer{C_i = \frac{2t_i}{k_i(k_i-1)}} \qquad \text{this is the 'local' Watts–Strogatz clustering} \]
+      <p class="small">(with $C_i=0$ when $k_i&lt;2$, since such a node has no possible triangles)</p>
+    </div>
+    <aside class="notes">Corrected (E6): the original had binom(n, 2) = k_i! / (k_i (k_i - 2)!). t is now t_i. The convention C_i = 0 for degree 0 or 1 is added (Ex 3.3 uses it; networkx does the same).</aside>
+  </section>
+
+  <section>
+    <p>As is common in network science we obtain a global measure of clustering by averaging over the local measure</p>
+    <p>Thus</p>
+    \[ \answer{\langle C\rangle = \frac{1}{n}\sum_{i=1}^n C_i} \qquad \text{this is the 'global' Watts–Strogatz clustering} \]
+    <p>In the above $C_i$ denotes the local WS clustering of the $i$th node</p>
+    <p class="fragment accent">There is however a more natural way to measure global clustering …</p>
+  </section>
+</section>
+
+<!-- ===================================================== Agenda 3 -->
+<section class="agenda-slide">
+  <h2>Lecture 3</h2>
+  <ul class="agenda">
+    <li class="done">Network traversals: walks and paths (ctd)</li>
+    <li class="done">Watts–Strogatz clustering</li>
+    <li class="current">Transitivity index</li>
+  </ul>
+</section>
+
+<section class="dense">
+  <h3>Transitivity index</h3>
+  <p>Denote by</p>
+  \[ |P_2| - \text{ total } \# \text{ of two-paths in the network} \qquad\text{and by}\qquad |C_3| - \text{ total } \# \text{ of triangles in the network} \]
+  <p>Then we define a global measure of clustering, known as the <strong>transitivity index</strong>, as follows</p>
+  \[ \answer{T = \frac{3|C_3|}{|P_2|}} \]
+  <div class="fragment">
+    <h3>Note</h3>
+    <p>The factor of three accounts for the fact that each triangle contains 3 two-paths</p>
+    <div class="fig-row">
+      <img src="figures/svg/TMBL3-twopath3.svg" style="height:140px;width:auto" alt="Triangle 1, 2, 3 with the two-path 1–3–2 highlighted, centred at node 3.">
+      <img src="figures/svg/TMBL3-twopath1.svg" style="height:140px;width:auto" alt="Triangle 1, 2, 3 with the two-path 3–1–2 highlighted, centred at node 1.">
+      <img src="figures/svg/TMBL3-twopath2.svg" style="height:140px;width:auto" alt="Triangle 1, 2, 3 with the two-path 1–2–3 highlighted, centred at node 2.">
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== Example 3.3 (vertical stack) -->
+<section>
+  <section>
+    <div class="box example">
+      <span class="box-title" role="heading" aria-level="3">Example 3.3</span>
+      <p>Let $N = (V, E)$ be the network shown below</p>
+    </div>
+    <div class="cols" style="grid-template-columns: 40% 1fr; align-items:center">
+      <img src="figures/svg/TMBL3-ex33.svg" style="height:300px;width:auto"
+           alt="Network on eight nodes: triangles 1–2–3 and 1–3–4 share the edge 1–3; pendant nodes 5, 6, 7, 8 hang off nodes 1, 2, 3, 4 respectively.">
+      <div>
+        <p>The adjacency matrix of which is</p>
+        <div class="mat">
+        \[ A = \begin{pmatrix}
+          0&amp;1&amp;1&amp;1&amp;1&amp;0&amp;0&amp;0\\ 1&amp;0&amp;1&amp;0&amp;0&amp;1&amp;0&amp;0\\ 1&amp;1&amp;0&amp;1&amp;0&amp;0&amp;1&amp;0\\ 1&amp;0&amp;1&amp;0&amp;0&amp;0&amp;0&amp;1\\
+          1&amp;0&amp;0&amp;0&amp;0&amp;0&amp;0&amp;0\\ 0&amp;1&amp;0&amp;0&amp;0&amp;0&amp;0&amp;0\\ 0&amp;0&amp;1&amp;0&amp;0&amp;0&amp;0&amp;0\\ 0&amp;0&amp;0&amp;1&amp;0&amp;0&amp;0&amp;0
+        \end{pmatrix} \]
+        </div>
+        <ol>
+          <li>Compute $C_i$ for each node and compute the global WS clustering coefficient</li>
+          <li>Compute the transitivity index</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="cols" style="grid-template-columns: 1fr 34%; align-items:start">
+      <div>
+        <h3>Solution</h3>
+        <p>(1) Clearly, $C_5 = C_6 = C_7 = C_8 = 0$</p>
+        <p>Also,</p>
+        \[ C_2 = C_4 = \frac{1}{3} \qquad\text{and}\qquad C_1 = C_3 = \frac{1}{3} \]
+      </div>
+      <img src="figures/svg/TMBL3-ex33.svg" style="height:250px;width:auto" alt="The Example 3.3 network again.">
+    </div>
+    <div class="fragment">
+      <p>Therefore</p>
+      \[ \langle C\rangle = \frac{1}{8}\left(\frac{1}{3}+\frac{1}{3}+\frac{1}{3}+\frac{1}{3}+0+0+0+0\right) =\frac{1}{6} \]
+      <p class="accent">This is the global WS clustering coefficient</p>
+    </div>
+    <aside class="notes">Node 1: neighbours 2, 3, 4, 5; edges among them 2–3 and 3–4, so 2 of 6. Node 2: neighbours 1, 3, 6; edge 1–3, so 1 of 3. Nodes 3 and 4 likewise. Nodes 5–8 have degree 1.</aside>
+  </section>
+
+  <section>
+    <h3>Solution (ctd)</h3>
+    <p>(2) To compute the transitivity we use the fact that</p>
+    \[ |C_3| = \frac{1}{6}\mathrm{Tr}(A^3) \]
+    <p>To see this recall</p>
+    \[ \mathrm{Tr}(A^3) = \sum_{i}\left(A^3\right)_{ii} \]
+    <p>and</p>
+    \[ \left(A^3\right)_{ii} = \#\text{ of closed walks of length 3 starting and ending at node } i \]
+    <p class="accent">In other words the trace of $A^3$ is proportional to the number of triangles in a network – it actually over counts</p>
+    <aside class="notes">Each triangle gives 6 closed walks of length 3: 3 starting nodes times 2 directions.</aside>
+  </section>
+
+  <section>
+    <div class="cols" style="grid-template-columns: 1fr 30%; align-items:start">
+      <div>
+        <h3>Solution (ctd)</h3>
+        <p>In this case it is easier to count the triangles by looking at the plot</p>
+        \[ |C_3| = \frac{\mathrm{Tr}(A^3)}{6} = 2 \]
+      </div>
+      <img src="figures/svg/TMBL3-ex33.svg" style="height:210px;width:auto" alt="The Example 3.3 network again.">
+    </div>
+    <p>To obtain the number of two-paths:</p>
+    \[ |P_2| =\sum_{i=1}^n\binom{k_i}{2} =\sum_{i=1}^n\frac{k_i(k_i-1)}{2} =18 \qquad \implies \qquad T = \frac{3|C_3|}{|P_2|} = \frac{3\times 2}{18} = \answer{\frac{1}{3}} \]
+    <p class="fragment accent">Exercise: compute the number of triangles using the adjacency matrix</p>
+    <aside class="notes">Degrees 4, 3, 4, 3, 1, 1, 1, 1 give 6 + 3 + 6 + 3 = 18 two-paths. The exercise answer is on the next slide.</aside>
+  </section>
+
+  <!-- NEW: solution to the triangle-counting exercise -->
+  <section class="dense">
+    <h3>Exercise: triangles from the adjacency matrix (solution)</h3>
+    <div class="cols" style="grid-template-columns: 1fr 30%; align-items:start">
+      <div>
+        <p>Write $(A^3)_{ii}=(A^2A)_{ii}=\sum_j (A^2)_{ij}\,a_{ji}$, a sum over the neighbours $j$ of $i$.</p>
+        <p class="fragment">For $i\ne j$, $(A^2)_{ij}$ is the number of walks $i\to\cdot\to j$, i.e. the number of common neighbours of $i$ and $j$.</p>
+        <ul class="fragment">
+          <li>Node 1, neighbours $2,3,4,5$: $\ 1+2+1+0=4$</li>
+          <li>Node 2, neighbours $1,3,6$: $\ 1+1+0=2$</li>
+          <li>Node 3, neighbours $1,2,4,7$: $\ 2+1+1+0=4$</li>
+          <li>Node 4, neighbours $1,3,8$: $\ 1+1+0=2$</li>
+          <li>Nodes 5–8 have one neighbour, which shares no neighbour with them: $0$</li>
+        </ul>
+      </div>
+      <img src="figures/svg/TMBL3-ex33.svg" style="height:230px;width:auto" alt="The Example 3.3 network again.">
+    </div>
+    <div class="fragment">
+      \[ \mathrm{Tr}(A^3)=4+2+4+2+0+0+0+0=12\qquad\implies\qquad |C_3|=\frac{12}{6}=\answer{2} \]
+      <p class="accent">As expected, $(A^3)_{ii}=2t_i$: node 1 and node 3 lie on two triangles, nodes 2 and 4 on one.</p>
+    </div>
+    <aside class="notes">NEW, optional: the original left this as an exercise. Checked in numpy: diag(A^3) = (4, 2, 4, 2, 0, 0, 0, 0). Common neighbours: 1 and 2 share 3; 1 and 3 share 2 and 4; 1 and 4 share 3; 2 and 3 share 1; 3 and 4 share 1.</aside>
+  </section>
+
+  <!-- NEW: Check it in Python, Ex 3.3 -->
+  <section>
+    <h3>Check it in Python: Example 3.3</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-2|3-4|5|6" data-snippet="s2_ex33">
+net = nx.Graph()
+net.add_edges_from([(1, 2), (1, 3), (1, 4), (1, 5), (2, 3), (2, 6), (3, 4), (3, 7), (4, 8)])
+C = nx.clustering(net)                    # a dictionary: node -&gt; C_i
+print([round(C[i], 3) for i in range(1, 9)])
+print(nx.average_clustering(net))         # global WS clustering &lt;C&gt;
+print(nx.transitivity(net))               # transitivity index T
+</code></pre>
+    </div>
+    <div class="fragment">
+      <p class="output-label">Output</p>
+<pre class="output" data-snippet="s2_ex33">[0.333, 0.333, 0.333, 0.333, 0, 0, 0, 0]
+0.16666666666666666
+0.3333333333333333</pre>
+      <p>$C_1=\dots=C_4=\frac13$, $C_5=\dots=C_8=0$, $\langle C\rangle=\frac16$ and $T=\frac13$, as above.</p>
+    </div>
+    <aside class="notes">NEW, optional. A dictionary looks values up by key: C[3] is node 3's clustering. Note networkx gives 0 for the degree-1 nodes, the same convention as the slides.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== Note (vertical stack) -->
+<section>
+  <section>
+    <h3>Note</h3>
+    <ul>
+      <li>$C$ is typically not equal to $T$; in fact, they can be wildly different.</li>
+      <li class="fragment">A network for which $C$ (or $T$) is large and for which the average path-length is small is called a <strong>small-world network</strong></li>
+      <li class="fragment">Mathematicians say a network is small-world if
+        \[ \answer{\langle l\rangle \propto \ln{n}} \]
+        Here, $n$ is the size of the network.</li>
+      <li class="fragment">The following identities are often useful when computing clustering
+        \[ \answer{\mathrm{Tr}(A) = \sum_{i=1}^n\lambda_i \quad \text{ and } \quad \mathrm{Tr}(A^k)=\sum_{i=1}^n\lambda_i^k} \]
+        Here the $\lambda_i$ are the eigenvalues of $A$</li>
+    </ul>
+    <aside class="notes">Corrected (E7): the second identity was missing "=" and had upper limit 2. Lecture 5 writes log n for ln n; same up to a constant. Combined with |C_3| = Tr(A^3)/6, the triangles can be counted from the eigenvalues: |C_3| = (sum lambda_i^3)/6.</aside>
+  </section>
+
+  <!-- NEW: Check it in Python, C vs T -->
+  <section>
+    <h3>Check it in Python: $C$ and $T$ can be very different</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-2|3|4" data-snippet="s3_windmill">
+net = nx.windmill_graph(10, 3)            # 10 triangles that all share one hub node
+print(net.number_of_nodes(), net.number_of_edges())
+print(round(nx.average_clustering(net), 3))    # &lt;C&gt;: most nodes have C_i = 1
+print(round(nx.transitivity(net), 3))          # T: dominated by the hub's 190 two-paths
+</code></pre>
+    </div>
+    <div class="fragment">
+      <p class="output-label">Output</p>
+<pre class="output" data-snippet="s3_windmill">21 30
+0.955
+0.143</pre>
+      <ul>
+        <li>The 20 outer nodes each sit in one triangle with degree 2: $C_i=1$. The hub has $k=20$ and $10$ triangles: $C_{\text{hub}}=\frac{20}{380}\approx0.05$. So $\langle C\rangle\approx0.955$.</li>
+        <li>$T=\frac{3\times10}{190+20}=\frac17\approx0.143$: the hub's $\binom{20}{2}=190$ two-paths dominate.</li>
+      </ul>
+    </div>
+    <aside class="notes">NEW, optional. &lt;C&gt; weights every node equally; T weights every two-path equally, so high-degree nodes count for more.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== NEW: quick check -->
+<section class="dense">
+  <div class="box check">
+    <span class="box-title" role="heading" aria-level="3">Quick check (4 minutes)</span>
+    <p>(a) A star has one centre joined to 4 leaves. Find its diameter and $\langle l\rangle$.</p>
+    <p>(b) A node has degree 5 and sits in 4 triangles. What is $C_i$?</p>
+    <p>(c) A triangle $1,2,3$ has a fourth node attached to node 1. Find $\langle C\rangle$ and $T$.</p>
+  </div>
+  <div class="fragment">
+    <p><strong>Answers.</strong>
+      (a) Diameter 2. Ordered pairs: 8 at distance 1 (centre–leaf), 12 at distance 2 (leaf–leaf), so $\langle l\rangle=\frac{8+24}{20}=1.6$.
+      (b) $C_i=\frac{2\times4}{5\times4}=0.4$.
+      (c) $C_1=\frac{2}{3\times2}=\frac13$, $C_2=C_3=1$, $C_4=0$, so $\langle C\rangle=\frac{7}{12}$; $|P_2|=3+1+1+0=5$, $T=\frac35$.</p>
+  </div>
+  <aside class="notes">NEW, optional. Avoids Problem Sheet 3 (Q2, Q4–Q7).</aside>
+</section>
+
+<!-- ===================================================== NEW: common mistakes -->
+<section class="dense">
+  <h3>Common mistakes</h3>
+  <div class="cols even" style="align-items:start">
+    <div class="box key">
+      <span class="box-title" role="heading" aria-level="4">Common mistakes</span>
+      <ul>
+        <li>Dividing by $n(n-1)/2$ after summing over <em>ordered</em> pairs (or the reverse): $\langle l\rangle$ is the mean over pairs $i\neq j$.</li>
+        <li>Taking $k_i(k_i-1)$ possible triangles: it is $\binom{k_i}{2}=k_i(k_i-1)/2$.</li>
+        <li>Using $\mathrm{Tr}(A^3)/3$: each triangle gives 6 closed walks, so divide by 6.</li>
+        <li>Python: <code>nx.average_shortest_path_length</code> fails on a network that is not connected.</li>
+      </ul>
+    </div>
+    <div class="box check">
+      <span class="box-title" role="heading" aria-level="4">Sanity checks</span>
+      <ul>
+        <li>$0\le C_i\le1$ and $0\le T\le1$.</li>
+        <li>$1\le\langle l\rangle\le\mathrm{diam}(N)$.</li>
+        <li>$D$ is symmetric with zeros on the diagonal, and $d_{ij}=1$ exactly where $a_{ij}=1$.</li>
+        <li>$\mathrm{Tr}(A^3)$ must be a multiple of 6.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== Review -->
+<section class="review">
+  <h2>Lecture 3 Review</h2>
+  <ul>
+    <li>In this lecture we covered
+      <ul>
+        <li>Network traversals: walks and paths (ctd)</li>
+        <li>Watts-Strogatz clustering</li>
+        <li>Transitivity index</li>
+      </ul>
+    </li>
+    <li>After this lecture you should
+      <ul>
+        <li>understand the important concept of network clustering</li>
+        <li>know the difference between WS clustering and network transitivity</li>
+      </ul>
+    </li>
+  </ul>
+  <p class="small muted">Practise: Problem Sheet 3, Q2 and Q4–Q7 · Seminar: <a href="https://jjcrofts77.github.io/TMB-MATH34041/content/notebooks/Chapter1/BSWalksAndPaths.html">Jupyter book 1.3, Walks and paths</a> and <a href="https://jjcrofts77.github.io/TMB-MATH34041/content/notebooks/Chapter1/BSNetworkClustering.html">1.4, Clustering</a></p>
+  <aside class="notes">Review unchanged (word for word, including the hyphen in Watts-Strogatz).</aside>
+</section>
+
+</div>
+</div>
+
+<script src="dist/reveal.js"></script>
+<script src="plugin/notes/notes.js"></script>
+<script src="plugin/highlight/highlight.js"></script>
+<script src="plugin/math/math.js"></script>
+<script>
+  Reveal.initialize({
+    width: 1280,
+    height: 720,
+    hash: true,
+    slideNumber: 'c/t',
+    center: false,
+    transition: 'fade',
+    transitionSpeed: 'fast',
+    mathjax3: {
+      mathjax: 'plugin/math/mathjax/tex-mml-chtml.js',   // local copy: works offline
+      tex: {
+        macros: {
+          // boxed final answer
+          answer: ['\\bbox[4px,border:2px solid navy]{#1}', 1]   // named colour: MathJax reads '#' as a parameter and splits options on commas
+        }
+      }
+    },
+    plugins: [ RevealMath.MathJax3, RevealHighlight, RevealNotes ]
+  });
+</script>
 </body>
 </html>

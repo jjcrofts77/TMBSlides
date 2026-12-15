@@ -1,0 +1,206 @@
+/* ==========================================================================
+   Topics in Mathematical Biology teaching theme (December 2026)
+   Copied from the Advanced Calculus theme (ac-teaching.css) so the three
+   modules share one look; variable names kept as --ac-* for now.
+   Load after dist/reveal.css and dist/theme/white.css (reveal.js 4).
+   ========================================================================== */
+
+:root {
+  /* palette: all text colours meet WCAG AA (4.5:1) on the background */
+  --ac-bg:        #fbfaf7;   /* warm off-white: less glare than pure white */
+  --ac-text:      #1f2933;
+  --ac-muted:     #5b6670;
+  --ac-accent:    #0b4f8a;   /* deep blue: headings, key emphasis */
+  --ac-theorem:   #0b4f8a;  --ac-theorem-bg: #eaf1f9;
+  --ac-defn:      #5b3a8c;  --ac-defn-bg:    #f1ecf8;
+  --ac-example:   #8a4600;  --ac-example-bg: #fcf1e4;
+  --ac-key:       #0f6b5c;  --ac-key-bg:     #e6f4f1;
+  --ac-check:     #8a1c4a;  --ac-check-bg:   #fbeaf1;
+
+  /* reveal.js 4 theme variables */
+  --r-background-color: var(--ac-bg);
+  --r-main-font: "Source Sans Pro", "Segoe UI", Helvetica, Arial, sans-serif;
+  --r-main-font-size: 30px;
+  --r-main-color: var(--ac-text);
+  --r-heading-font: var(--r-main-font);
+  --r-heading-color: var(--ac-accent);
+  --r-heading-text-transform: none;
+  --r-heading-font-weight: 600;
+  --r-heading1-size: 1.9em;
+  --r-heading2-size: 1.45em;
+  --r-heading3-size: 1.15em;
+  --r-link-color: var(--ac-accent);
+  --r-selection-background-color: #cfe0f3;
+  --r-selection-color: var(--ac-text);
+}
+
+.reveal-viewport { background: var(--ac-bg); }
+
+/* --- basic text ------------------------------------------------------- */
+.reveal .slides section { text-align: left; }
+.reveal .slides section.center-text { text-align: center; }
+.reveal p, .reveal li { line-height: 1.35; }
+.reveal ul, .reveal ol { margin-left: 1.2em; }
+.reveal li + li { margin-top: 0.35em; }
+.reveal strong { color: var(--ac-accent); }
+.reveal .muted { color: var(--ac-muted); }
+.reveal .accent { color: var(--ac-accent); font-weight: 600; }
+.reveal mjx-container[display="true"] { margin: 0.45em 0 !important; }
+
+/* density helpers instead of per-slide pixel font sizes */
+.reveal section.dense  { font-size: 0.86em; }
+.reveal section.denser { font-size: 0.76em; }
+.reveal .small { font-size: 0.75em; }
+
+/* --- title slide ------------------------------------------------------- */
+.reveal section.title-slide { text-align: center; }
+.reveal section.title-slide h1 { margin-bottom: 0.2em; }
+.reveal section.title-slide .module-code { margin: 0 0 0.5em; font-size: 0.95em; letter-spacing: 0.05em; color: var(--ac-muted); font-weight: 400; }
+.reveal section.title-slide .lecture { font-size: 1.4em; color: var(--ac-text); }
+.reveal section.title-slide .who { margin-top: 1.5em; color: var(--ac-muted); }
+
+/* --- slide header with a link to the printed notes --------------------- */
+.reveal .notes-ref {
+  position: absolute; top: 0; right: 0;
+  font-size: 0.55em; color: var(--ac-muted);
+  border: 1px solid #c9ced3; border-radius: 1em; padding: 0.1em 0.7em;
+}
+
+/* --- agenda / progress slide: current item marked by text + weight ----- */
+.reveal ul.agenda { list-style: none; margin-left: 0; }
+.reveal ul.agenda li { color: var(--ac-muted); padding-left: 1.4em; position: relative; }
+.reveal ul.agenda li + li { margin-top: 0.8em; }
+.reveal ul.agenda li.current { color: var(--ac-text); font-weight: 600; }
+.reveal ul.agenda li.current::before {
+  content: "\25B6"; /* ▶ */ position: absolute; left: 0; color: var(--ac-accent);
+}
+.reveal ul.agenda li.done::before { content: "\2713"; /* ✓ */ position: absolute; left: 0; }
+
+/* --- labelled boxes: the label text carries the meaning, colour helps -- */
+.reveal .box {
+  border-left: 0.3em solid; border-radius: 0.3em;
+  padding: 0.5em 0.9em 0.6em; margin: 0.5em 0 0.7em;
+}
+.reveal .box > .box-title {
+  display: block; font-weight: 600; margin-bottom: 0.3em;
+}
+.reveal .box p { margin: 0.3em 0; }
+.reveal .box.theorem { border-color: var(--ac-theorem); background: var(--ac-theorem-bg); }
+.reveal .box.theorem > .box-title { color: var(--ac-theorem); }
+.reveal .box.definition { border-color: var(--ac-defn); background: var(--ac-defn-bg); }
+.reveal .box.definition > .box-title { color: var(--ac-defn); }
+.reveal .box.example { border-color: var(--ac-example); background: var(--ac-example-bg); }
+.reveal .box.example > .box-title { color: var(--ac-example); }
+.reveal .box.key { border-color: var(--ac-key); background: var(--ac-key-bg); }
+.reveal .box.key > .box-title { color: var(--ac-key); }
+.reveal .box.check { border-color: var(--ac-check); background: var(--ac-check-bg); }
+.reveal .box.check > .box-title { color: var(--ac-check); }
+
+/* "Solution" sub-heading inside worked examples */
+.reveal .solution-label {
+  font-weight: 600; color: var(--ac-example); margin-top: 0.6em;
+  border-bottom: 1px solid #e4d3bf; display: inline-block;
+}
+
+/* --- two-column layout (replaces position:absolute images) ------------- */
+.reveal .cols { display: grid; grid-template-columns: 1.25fr 1fr; gap: 1.2em; align-items: center; }
+.reveal .cols.even { grid-template-columns: 1fr 1fr; }
+.reveal .cols.wide-left { grid-template-columns: 1.6fr 1fr; }
+.reveal figure { margin: 0; text-align: center; }
+.reveal figure img { max-width: 100%; max-height: 380px; margin: 0; }
+.reveal figure figcaption { font-size: 0.6em; color: var(--ac-muted); margin-top: 0.3em; }
+.reveal svg text { font-family: var(--r-main-font); }
+.reveal .legend { font-size: 0.55em; color: var(--ac-muted); margin-top: 0; text-align: center; }
+
+/* --- multiple-choice quick check -------------------------------------- */
+.reveal ol.choices { list-style: upper-alpha; columns: 2; column-gap: 2em; }
+.reveal ol.choices li { margin: 0.25em 0; }
+
+/* --- review slide ------------------------------------------------------ */
+.reveal section.review h2 { margin-bottom: 0.5em; }
+.reveal section.review ul ul { font-size: 0.92em; }
+
+/* --- slide number: readable, so students can say "slide 14" ----------- */
+.reveal .slide-number {
+  background: transparent; color: var(--ac-muted); font-size: 16px;
+  left: 12px; right: auto; bottom: 10px;   /* bottom-left: clear of the arrows */
+}
+.reveal .controls { color: var(--ac-accent); }
+.reveal .progress { color: var(--ac-accent); height: 4px; }
+
+/* --- printing (?print-pdf): keep boxes and backgrounds ----------------- */
+@media print {
+  .reveal .box { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* --- added: agenda spacing, timeline, link box ------------------------- */
+.reveal section.agenda-slide h2 { margin-top: 2.2em; }
+.reveal section.agenda-slide ul.agenda { font-size: 1.15em; }
+.reveal ul.timeline { list-style: none; margin-left: 0; }
+.reveal ul.timeline li { padding-left: 4.6em; text-indent: -4.6em; }
+.reveal ul.timeline li + li { margin-top: 0.4em; }
+.reveal ul.timeline li b { display: inline-block; width: 4.6em; text-indent: 0; color: var(--ac-accent); }
+.reveal .box.links p { margin: 0.25em 0; font-size: 0.9em; }
+.reveal .box.links a { text-decoration: underline; }
+.reveal figure img[src$=".svg"] { width: 100%; height: auto; }
+
+/* --- added for Lecture 8: tables, blended raster figures --------------- */
+.reveal table.compare { border-collapse: collapse; font-size: 0.82em; margin: 0.4em 0; width: 100%; }
+.reveal table.compare th, .reveal table.compare td {
+  border: none; border-bottom: 1px solid #d5dade; padding: 0.35em 0.6em; text-align: left; vertical-align: middle;
+}
+.reveal table.compare th { color: var(--ac-accent); font-weight: 600; border-bottom: 2px solid var(--ac-accent); }
+.reveal table.compare td:first-child { color: var(--ac-muted); font-weight: 600; }
+/* white-background raster figures: multiply makes white take the slide colour */
+.reveal img.blend { mix-blend-mode: multiply; }
+.reveal .box ol, .reveal .box ul { margin-top: 0.2em; margin-bottom: 0.2em; }
+
+/* --- accessibility (2026-12-14) ---------------------------------------- */
+/* text for screen readers only (e.g. headings on continuation slides) */
+.reveal .sr-only {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+/* visible keyboard focus for links, buttons, sliders and the simulations */
+.reveal a:focus-visible, .reveal button:focus-visible, .reveal input:focus-visible,
+.reveal [tabindex]:focus-visible { outline: 3px solid var(--ac-accent); outline-offset: 3px; }
+
+/* --- Python code boxes (TMB pilot, 2026-12-14; proposed for the shared lab theme) -------------
+   "Check it in Python" pattern (GP-008): code after the hand calculation, at most about 12 lines,
+   one new idea per box, stepped through with data-line-numbers. Text sizes: code 22px, output 21px
+   at 1280x720. Token colours are WCAG AA on the code background (5.1:1 to 12.8:1). */
+:root { --tmb-code-bg: #f1efe9; --tmb-code-border: #5b6670; }
+.reveal .box.code { border-color: var(--tmb-code-border); background: transparent; padding: 0.3em 0 0.2em 0.9em; }
+.reveal .box.code > .box-title { color: var(--ac-text); }
+.reveal .box.code > .box-title::before { content: "Python \2009\00B7\2009"; color: var(--ac-muted); font-weight: 400; }
+.reveal pre {
+  width: 100%; margin: 0.3em 0; box-shadow: none; font-size: 22px; line-height: 1.35;
+  font-family: Consolas, "Cascadia Mono", "DejaVu Sans Mono", Menlo, monospace;
+}
+.reveal pre code { background: var(--tmb-code-bg); color: var(--ac-text); padding: 0.45em 0.7em; max-height: 540px;
+  border-radius: 0.25em; white-space: pre; tab-size: 4; }
+.reveal pre.output { font-size: 21px; background: transparent; border-left: 0.2em dashed var(--ac-muted);
+  padding: 0.15em 0 0.15em 0.7em; color: var(--ac-text); white-space: pre; }
+.reveal .output-label { font-size: 0.6em; color: var(--ac-muted); margin: 0.4em 0 0; font-weight: 600; }
+/* light highlight.js theme (replaces the dark monokai/zenburn that ship with the plugin) */
+.reveal .hljs { background: var(--tmb-code-bg); color: var(--ac-text); }
+.reveal .hljs-keyword, .reveal .hljs-literal, .reveal .hljs-meta { color: #8a1c4a; font-weight: 600; }
+.reveal .hljs-built_in, .reveal .hljs-title, .reveal .hljs-title.function_ { color: #0b4f8a; }
+.reveal .hljs-string { color: #0f6b5c; }
+.reveal .hljs-number { color: #8a4600; }
+.reveal .hljs-comment { color: #5b6670; font-style: italic; }
+.reveal .hljs-params, .reveal .hljs-variable, .reveal .hljs-operator { color: var(--ac-text); }
+/* line-by-line stepping: un-highlighted lines are dimmed, not hidden */
+.reveal .hljs.has-highlights tr:not(.highlight-line) { opacity: 0.45; }
+.reveal .hljs-ln-numbers { color: var(--ac-muted); padding-right: 0.8em; user-select: none; }
+/* reveal.css forces highlighted code to 15pt Courier (!important); use a clearer face at 22px */
+html:not(.print-pdf) .reveal pre code.hljs, .reveal pre code {
+  font-size: 22px; font-family: Consolas, "Cascadia Mono", "DejaVu Sans Mono", Menlo, monospace !important; }
+/* longer listings (up to about 20 lines): add class "tall" to the <pre> */
+html:not(.print-pdf) .reveal pre.tall code.hljs, .reveal pre.tall code { font-size: 18.5px; max-height: 560px; }
+/* portraits on history slides, with credit line (licences in figures/portraits/CREDITS.md) */
+.reveal .portraits { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4em; align-items: end; }
+.reveal .portraits figure { margin: 0; text-align: center; }
+.reveal .portraits img { width: 100%; height: auto; max-height: 220px; object-fit: cover; margin: 0; }
+.reveal .portraits figcaption { font-size: 0.55em; margin-top: 0.1em; }
+.reveal .portraits .credit { grid-column: 1 / -1; font-size: 0.42em; color: var(--ac-muted); line-height: 1.3; margin: 0.3em 0 0; }

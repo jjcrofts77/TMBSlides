@@ -1,494 +1,629 @@
 <!DOCTYPE html>
-<html>
+<!--
+  Restyled Lecture 2 (network basics; network traversals: walks and paths), December 2026.
+  Lab template (tmb-teaching.css) plus "Check it in Python" boxes (lab meeting 2026-12-14, GP-008), as in TMBL4-7.
+  Original in ../archive-2026-12-14-TMBL2-before-restyle.zip; also in Dropbox version history.
+  New teaching material is marked NEW; every NEW slide is optional and can be skipped. Review slide unchanged.
+  Also fixes: v3 CSS with v4 JS, Reveal.initialize called twice, \color{white} boxes, neon green, <font> tags,
+  four absolutely positioned images, <li> inside <span>, empty <title>, zoom blocked, no alt text; MathJax local.
+
+  Corrections (please check; E1-E4 in agent-notes.md, plus new ones marked NEW-AUDIT):
+    1. E1: adjacency matrix defined as "A = {1 if i ~ j, 0 otherwise}" -> a_ij = ...
+    2. E2: "k_i = sum_j a_ij = A1" mixed a number with a vector -> k_i = sum_j a_ij, i.e. k = A1.
+       "k_i^in = sum_i a_ij" summed over its own free index -> k_j^in = sum_i a_ij, i.e. k^in = A^T 1.
+    3. E3: closed walk "v_{i_1} = v_{i_k+1}" -> v_{i_{k+1}}. "generalise the concept of directedness" -> connectedness.
+    4. E4 (flag only): the review promises "the difference between a walk and a path", but paths are defined in L3.
+       Review text kept word for word.
+    5. NEW-AUDIT: the adjacency matrix of the disconnected example missed the edge 3 -> 5 drawn in the figure
+       (row 3 was all zeros); a_35 = 1 added (checked in Python on the NEW slide).
+    6. NEW-AUDIT: weakly connected: "If it is not possible to travel between ANY node pair via a directed walk"
+       -> between SOME pair.
+    7. NEW-AUDIT: "the adjacency matrix of a network consisting of multiple components is block diagonal" -> once the
+       nodes are numbered component by component.
+    8. Typo "nework"; red "why is there a factor of 2 here?" kept as a question; "Exercise: prove this" (prove.png)
+       and the triangle notes (triangle.png) are now text; "direction" in the triangle note explained (each triangle
+       gives 6 closed walks of length 3: 3 starting nodes x 2 directions).
+  Solution added (2026-12-15, module leader's request): NEW optional slide proving <k_in> = <k_out> = m/n (the
+  "Exercise: prove this"); its last fragment also answers "why is there a factor of 2?".
+  Example 2.4 checked in Python: A^2 and A^3 on the slide are correct; trace(A^3) = 12, 2 triangles.
+  Figures: all eleven PNGs (black backgrounds, neon frames, text in pictures) redrawn as SVG from the edge lists
+  on the slides: TMBL2-ex21a/b, ex23, ex24-walks2, ex24-triangles, strong, weak, disconnected.
+  NEW: five Python slides (adjacency matrix and nodelist; directed degrees; degree distribution; walks; components),
+  quick check (Problem Sheet 1 not in the folder, so overlap could not be checked), common mistakes.
+  Code: ../scripts/tmbl2/*.py. Figures and checks: ../scripts/makefigs_tmbl2.py (--check confirms that the code and
+  output shown here match the tested files).
+  Layout fixes (2026-12-15, module leader's report): Ex 2.1 V_1, E_1 now on two aligned lines (E_1 ran off the slide);
+  Ex 2.4 matrix A beside its sentence and slide at 0.82em (last line ran off the bottom); Python components slide
+  stacked (output ran off the right), output at 17px. No content changed.
+-->
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
-  <title></title>
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta
-    name="apple-mobile-web-app-status-bar-style"
-    content="black-translucent" />
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <link rel="stylesheet" href="reveal.js/css/reveal.css"/>
-  <link rel="stylesheet" href="reveal.js/css/theme/simple.css" id="theme">
-  <link rel="stylesheet" href="main.css">
+  <title>Topics in Mathematical Biology, Lecture 2: Network basics</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="dist/reset.css">
+  <link rel="stylesheet" href="dist/reveal.css">
+  <link rel="stylesheet" href="dist/theme/white.css">
+  <link rel="stylesheet" href="tmb-teaching.css">
+  <style>
+    .netfig { height: 210px; width: auto; margin: 0; }
+  </style>
 </head>
 <body>
+<div class="reveal">
+<div class="slides">
 
- <div class="reveal">
-    <div class="slides">
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<section>
-		 <h1 class="r-fit-text">Topics in Mathematical Biology</h1>
-		<h2>Lecture 2</h2>
-		<p style="font-size:48px; color: #00FF00">Jonathan Crofts</p>        
-		<p style="color: #00FF00">Nottingham Trent University</p>
-    </section>
-	  
-	<!-- ################################################### -->
-    <!-- ################################################### -->				
-	<section align="left">
-		<h1 class="r-fit-text">Topics in Mathematical Biology L2</h1>
-		<br>
-		<ul>
-			<span style="color: #00FF00"> <li>Network basics</li></span>
-			<br>
-			<li>Network traversals: walks and paths</li>			
-		</ul>		
-	</section>	
+<section class="title-slide">
+  <h1>Topics in Mathematical Biology</h1>
+  <p class="module-code">MATH34041</p>
+  <p class="lecture">Lecture 2: Network basics</p>
+  <p class="who">Jonathan Crofts<br>Nottingham Trent University</p>
+  <aside class="notes">
+    First lecture with Python on the slides. The first Python slide shows the three import lines that start every Jupyter book notebook;
+    every Python slide is optional. NEW and optional: five Python slides, the quick check and the common mistakes.
+  </aside>
+</section>
 
-	<section  align="left">
-		<h2>Network basics</h2>					
-				
-		<p>This week we shall review some basic network concepts (as seen last week) from a mathematical perspective</p>
-					
-		<span class="fragment fade-in">
-		<p>A  <em style="color:#00FF00">network</em> is a pair of sets $N = (V, E)$ such that</p>
-		\[
-		 V = \left\{v_1, v_2, \ldots, v_n\right\} \qquad\qquad  \color{red}{\boxed{\color{white}{\text{set of $n$ nodes}}}}
-		\]
-		<p>and</p>
-		\[
-		 E = \left\{ e_1, e_2, \ldots, e_m\right\} \qquad\qquad \color{red}{\boxed{\color{white}{\text{set of $m$ edges}}}}
-		\]
-					
-		<p>Edges consist of pairs of nodes, i.e. the $i$th edge is given by $\displaystyle e_i = (v_{i_1}, v_{i_2})$</p>
-		</span>
-					
-	</section>
-	
-	<section  align="left">				
-		<h3>Example 2.1</h3>	
-		<div class="twocolumn">
-			<div>
-				<img data-src="figures/Ex2p1a.png"style="scale: 1; border: 5px solid #00FF00" class="center">					
-				<img data-src="figures/Ex2p1b.png"style="scale: 1; border: 5px solid #00FF00" class="center">								
-			</div>
-			<div>
-				<font>
-				<br>
-				\[
-				\begin{align*}
-				V_1 &= \{v_1, v_2, v_3, v_4\}\\									
-				&\\
-				E_1 &= \{(1,2), (1,3), (1,4), (2,3), (2,4), (3,4)\}
-				\end{align*}
-				\]
-				<p>This is an example of a <em>simple network</em></p>
-				<br>
-				\[
-				\begin{align*}
-				V_2 &= \{v_1, v_2, v_3, v_4\}\\									
-				&\\
-				E_2 &= \left\{(1,1), (1,2), (1,4), (2,1), (2,3),\right.\\ 
-				&\left.(2,4), (3,2), (4,3)\right\}
-				\end{align*}
-				\]
-				<p>This network is <em>not</em> simple</p>
-				</font>
-			</div>
-		</div>
-	</section>
-	
-	<section>
-		<section  align="left">				
-				
-			<p>	The simplest and most common way of representing a network is via its <em>adjacency matrix</em> which we define as follows:</p>
-			\[
-			 A = \begin{cases}1&i\sim j\\ 0& \text{otherwise}\end{cases}
-			\]
-			
-			<span class="fragment fade-in">			
-			<p>For the examples in the previous slide we have that</p>			
-			
-			<div class="twocolumn">
-				<div>
-					(a)
-					\[
-					 A = \begin{bmatrix}0&1&1&1\\1&0&1&1\\1&1&0&1\\1&1&1&0\end{bmatrix} = A^T
-					\]
-				</div>
-				<div>
-					(b)
-					\[
-					 A = \begin{bmatrix}1&1&0&1\\1&0&1&1\\0&1&0&0\\0&0&1&0\end{bmatrix} \neq A^T
-					\]      
-				</div>
-			</div>
-			
-			<p> An undirected network has a symmetric adjacency matrix</p>
-			</span>
-		</section>
-			
-		<section  align="left">				
-				
-			<p>We can study a network by using our knowledge of linear algebra to study the adjacency matrix -  we 
-			shall return to this!</p><br>
-				
-			<p>We can also use the adjacency matrix to compute certain <em>network statistics</em></p><br>
-			<p> For example, the number of edges incident to a node can be computed as</p>
-			\[
-			 \color{red}{\boxed{\color{white}{
-			 k_i = \sum_{j=1}^n a_{ij} = A\mathbf{1}\qquad \text{where $\mathbf{1}^T = (1, 1, \ldots, 1)$}}}}
-			\]
-				
-			<p>For a directed network we have </p>
-			\[
-			 \color{#00FF00}{\boxed{\color{white}{
-			 k_i^\mathrm{out} = \sum_{j=1}^n a_{ij} = A\mathbf{1} \quad\text{and}\quad k_i^\mathrm{in} = \sum_{i=1}^n a_{ij} = A^T\mathbf{1}
-			 }}}
-			\]
-		</section>
-					
-	</section>
-	
-	<section  align="left">				
-		<h3>Example 2.2</h3>	
-		<div class="twocolumn">
-			<div>
-				<img data-src="figures/Ex2p1a.png"style="scale: 1;border: 5px solid #00FF00" class="center">
-				<img data-src="figures/Ex2p1b.png"style="scale: 1; border: 5px solid #00FF00" class="center">					
-			</div>
-			<div>
-				<br>
-				<p>Each node of the network has equal degree</p>
-				\[
-				k_i = 3 \forall i \implies \mathbf{k} = \begin{bmatrix}3&3&3&3\end{bmatrix}^T
-				\]
-				<br>
-				<p>This network is directed so we can compute two degree vectors</p>
-				\[
-				 \mathbf{k}^\mathrm{in} = \begin{bmatrix}2&2&2&2\end{bmatrix}^T
-				\]	
-				and					
-				\[
-				 \mathbf{k}^\mathrm{out} = \begin{bmatrix}3&3&1&1\end{bmatrix}^T
-				\]
-			</div>
-		</div>
-	</section>
-		
-	<section  align="left">				
-		<p>The mean degree is given by</p>
-			
-		\[
-		 \begin{align*}
-		 \langle k\rangle &= \frac{1}{n}\sum_{i=1}^n k_i\\
- 		 &=\frac{1}{n}\sum_{i=1}^n\sum_{j=1}^n a_{ij}\\
-		 &= \frac{2m}{n} \quad\color{red}{\text{why is there a factor of 2 here?}}
-		 \end{align*}
-		\]
-			
-		<p>Here $m$ is the number of edges in the network</p>
-			
-		<span class="fragment fade-in">
-		<p>In the case of a directed network we have that </p>
-		\[
-		 \langle k^\mathrm{in}\rangle = \langle k^\mathrm{out}\rangle = \frac{m}{n}
-		\]
-			
-		<img data-src="figures/prove.png"style="position:absolute;top:400px;left:650px"width="300px">	
-		</span>
-	</section>
-		
-	<section  align="left">	
-		<font size="5">
-		<p>Given the degree sequence of a network we can compute the distribution of degrees</p>
-			
-		<h3>Example 2.3</h3>	
-			
-		Suppose we have the network
-			
-		\[
-		V = \{v_1,v_2,v_3,v_4,v_5\}\quad \text{and}\quad E = \{(1,2),(1,4),(2,4),(3,4),(3,5),(4,5)\}	
-		\]
-		
-		<leftSide style="width:30%;text-align:center">
-		<img data-src="figures/Ex2p3.png" style="scale: 1;border: 5px solid #00FF00" class="left">					
-		</leftSide>
-		
-		<rightSide style="width:70%;text-align:left">	
-			<span class="fragment fade-in">
-			<p>Then</p>
-			\[
-			 p_0 = 0, p_1 = 0, p_2 = \frac{4}{5}, p_3=0, p_4=\frac{1}{5}, p_k=0 \text{ for } k\geq 5
-			\]
-			<p>where $p_k$ gives the probability that a randomly chosen node will have degree $k$</p>
-					
-			<p>Note that $\{p_k\}$ is a probability distribution since $\displaystyle \sum_{k=0}^\infty p_k = 1$</p>
-			
-			<p> This distribution is known as the <em style="color:#00FF00">degree distribution</em></p>
-			</span>	
-		</rightSide>
-			
-	
-		
-		</font>		
-	</section>
-			
-	<section align="left">
-		<h1 class="r-fit-text">Topics in Mathematical Biology L2</h1>
-		<br>
-		<ul>
-			<li>Network basics</li>
-			<br>										
-			<span style="color: #00FF00"> 
-			<li>Network traversals: walks and paths</li></span>
-		</ul>
-	</section>
-	
-	<section>		
-		<section  align="left">					
-			<p>	<em>Walks</em> and <em>paths</em> are related to network communication and so play an important role in network science</p>
-			<span class="fragment fade-in">
-			<textBox touch-action="none" >
-			<boxTitle>
-			<h3>Definition 2.1</h3>
-			</boxTitle>			
-			<p>A walk is any traversal of a network that follows edges:</p>
-			\[
-			 (v_{i_1}, v_{i_2}), (v_{i_2}, v_{i_3}), (v_{i_3}, v_{i_4}), \ldots, (v_{i_k}, v_{i_{k+1}})
-			\]
-			<p>The number of edges is termed the length of the walk. If $v_{i_1}=v_{i_k+1}$ then the walk is closed.</p>				
-			</textBox>
-			</span>
-			
-			<span class="fragment fade-in">
-			<p>Importantly, the number of <em>walks of length $k$</em> in a network can be easily computed using the adjacency matrix</p>
-			</span>
-		</section>
-		
-		<section  align="left">					
-			<p>To see this, note the following theorem:</p>
-					
-			<textBox touch-action="none" >
-			<boxTitle>
-			<h3>Theorem 2.1</h3>
-			</boxTitle>			
-			<p>The number of walks of length $k$ in a network $N=(V, E)$ from node $v_i$ to node $v_j$ is given by the entry in position $(i, j)$ of the matrix $A^k$</p>
-			</textBox>
-			
-			<span class="fragment fade-in">
-			<p>Some immediate consequences of the above are:</p>
-			<ul>
-				<li>The degree sequence is given by the diagonal entries of $\displaystyle A^2$</li></span>
-				<span class="fragment fade-in"><li>The number of triangles in a network are given by $\displaystyle \frac{\mathrm{trace}(A^3)}{6}$</li></span>
-				<span class="fragment fade-in"><li>A network is <em>connected</em> if for each pair of vertices $i, j$ there exists an integer $k$ such that $\left(A^k\right)_{ij}$ is non-zero</li>			</span>
-			</ul>
-			</span>
-		</section>
-										
-	</section>
-	
-	<section>
-	
-		<section  align="left">	
-			<h3>Example 2.4</h3>
-			<font size="4">
-			<p>Let $N$ be the network with the adjacency matrix</p>
-			\[
-			A = \begin{bmatrix}0&1&0&1&0\\1&0&0&1&0\\0&0&0&1&1\\1&1&1&0&1\\0&0&1&1&0\end{bmatrix}
-			\]
-			</font>
-			<span class="fragment fade-in">
-			<font size="4">
-			Then
-			\[
-			A^2 = \begin{bmatrix}2&1&1&1&1\\1&2&1&1&1\\1&1&2&1&1\\1&1&1&4&1\\1&1&1&1&2\end{bmatrix}\quad\text{and}
-			\quad A^3 = \begin{bmatrix}2&3&2&5&2\\3&2&2&5&2\\2&2&2&5&3\\5&5&5&4&5\\2&2&3&5&2\end{bmatrix}
-			\]
-			</font>
-			<font size="5.5">
-			and so
-			\[
-			\begin{align*}
-			\mathbf{k}=\begin{bmatrix}2&2&2&4&2\end{bmatrix}\quad \text{and} \quad \mathrm{trace}\left(A^3\right) &= \sum_{i=1}^5\left(A^3\right)_{ii} = 12\\
-			&\implies \text{2 triangles}
-			\end{align*}
-			\]
-			</span>		
-			</font>
-		</section>
-		
-		<section  align="left" data-transition="fade">	
-			<p>Let's check by drawing the network</p>
-			
-			<p>Recall</p>
-			\[
-			\color{red}{\boxed{\color{white} {
-			\mathbf{k}=\begin{bmatrix}2&2&2&4&2\end{bmatrix}}}}\quad \color{white} {\text{and} \quad 
-			\mathrm{trace}\left(A^3\right) = \sum_{i=1}^5\left(A^3\right)_{ii} = 12}
-			\]
-			
-			<span class="fragment fade-in">
-			<leftSide style="width:35%;text-align:left">
-					<img data-src="figures/Ex2p4.png" style="scale: 0.8;border: 5px solid #00FF00" align="middle">										
-			</leftSide>
-		
-			<rightSide style="width:65%;text-align:left">	
-			<br><br>			
-			<ul>
-				<li>There are two closed walks of length 2 except at node 4</li><br>
-				<li>Node 4 contains 4 such walks</li><br>
-				<li>This agrees with our result</li>
-			</ul>					
-			</rightSide>	
-			</span>
-		</section>	
-		
-		<section  align="left" data-transition="fade">	
-			<p>Let's check by drawing the network</p>
-			
-			<p>Recall</p>
-			\[
-			
-			\mathbf{k}=\begin{bmatrix}2&2&2&4&2\end{bmatrix}\quad \text{and}\quad\color{red}{\boxed{\color{white}{ \mathrm{trace}\left(A^3\right) = \sum_{i=1}^5\left(A^3\right)_{ii} = 12}}}
-			\]
-			
-		<leftSide style="width:40%;text-align:left">
-		<img data-src="figures/Ex2p4_2.png" style="scale: 1;border: 5px solid #00FF00" align="left">
-		</leftSide>
-		
-		<rightSide style="width:60%;text-align:right">			
-			<ul>
-						<li>There are two closed walks of length 3 except at node 4</li><br>
-						<li>Node 4 contains 4 such walks</li><br>
-						<li>This agrees with our result (12/6 = 2 triangles)</li>
-					</ul>					
-					<img data-src="figures/triangle.png" style="scale: .75" align="middle">										
-		</rightSide>
-									
-		</section>	
-		
-		<section align="left">
-			
-			<p>A final point before moving on is that since $A^2>0$ the nework is clearly <strong>connected</strong>, a fact that is obvious from the picture</p>
-			
-			<div class="twocolumn">
-				<div>
-					<img data-src="figures/Ex2p4_3.png" style="scale: 1;border: 5px solid #00FF00" align="middle">										
-				</div>
-				<div>		
-					<br>
-					<ul>
-						<li>Since $A^2>0$ we can walk between any two nodes in the network in 2 steps</li><br>
-						<li>Again, this is clear from the picture</li><br>
-						<li>We say the network consists of a single <em style="color:#00FF00">connected component</em></li>
-					</ul>					
-				</div>
-			</div>			
-			
-		</section>
-		
-	</section>
-	
-	<section>
-		<section align="left">
-			<p>Note that for a directed network we generalise the concept of directedness to either include or disregard directionality</p>
-			<br>			
-			<div class="twocolumn">
-				<div>
-					<br>
-					<ul>
-						<li>A network is <b>strongly connected</b> if a directed walk exists between all nodes</li><br>
-						<li>If it is not possible to travel between any node pair via a directed walk, but it is possible if direction is ignored, then we
-						say that the network is <em style="color:#00FF00">weakly connected</em></li><br>						
-					</ul>			
-				</div>
-				<div>		
-											
-					<img data-src="figures/StrongConn.png" style="scale: 1;position:absolute;top:100px;left:750px;" align="right">							
-					<img data-src="figures/WeakConn.png" style="scale: 1; position:absolute;top:300px;left:500px;" >										
-				</div>
-			</div>						
-			
-		</section>
-		
-		<section align="left">
-			<p>If a network consists of more than one component then we say it is <b>disconnected</b></p>
-			<img data-src="figures/DissConn.png" style="scale: 1" align="middle">		
-			<ul>
-				<li>This example consists of two components</li>
-				\[
-				 V_1 = \left\{v_1, v_2, v_3, v_4, v_5\right\} \quad \text{and} \quad 	V_2 = \left\{ v_6, v_7, v_8\right\}
-				\]				
-				<span class="fragment fade">
-				<li>The first component is weakly connected and the second is <em style="color:#00FF00">strongly connected</em></li>				
-				<li>The network is disconnected</li></span>
-			</ul>			
-		</section>
-		
-		<section align="left">
-			<font size="5">
-			<p>Importantly, the adjacency matrix of a network consisting of multiple components is block diagonal</p>
-			\[
-			 A = \begin{bmatrix}A_1&&&\\&A_2&&\\&&\ddots&\\&&&A_q\end{bmatrix}
-			\]
-			<p>where each block represents a connected component</p>
-			</font>
-			<span class="fragment fade-in">
-			<font size="5">
-			<p>The adjacency matrix for the example over page is:</p>
-			</font>
-			<font size="4.5">
-			\[
-			 A = \begin{bmatrix}0&1&0&0&0&&&\\0&0&0&0&0&&&\\0&0&0&0&0&&&\\1&1&1&0&0&&&\\0&0&0&1&0&&&\\&&&&&0&0&1\\&&&&&1&0&0\\&&&&&0&1&0\end{bmatrix} 
-			 = \begin{bmatrix}A_1&\\&A_2\end{bmatrix}
-			\]
-			<img data-src="figures/DissConn.png" style="scale: .5; position:absolute;top:200px;left:600px;" >										
-			</span>
-			</font>
-		</section>
-	</section>
-	
-	<section>
-		<h2 style="color:#00FF00">Lecture 2 Review</h2>
-		<br>				
-		<ul>						
-			<li>In this lecture we covered</li>
-				<ul>
-					<li>Network basics</li>
-					<li>Walks and paths</li>																	
-				</ul><br>
-			<li>After this lecture you should</li>
-				<ul>
-					<li>understand the basics in network science</li>						
-					<li>know the difference between a walk and a path</li>
-					<li>know how to compute the number of walks using the adjacency matrix</li>
-				</ul><br>					
-		</ul>			
-	</section>
-						
-		</div>
-	</div>
+<!-- ===================================================== Agenda 1 -->
+<section class="agenda-slide">
+  <h2>Lecture 2</h2>
+  <ul class="agenda">
+    <li class="current">Network basics</li>
+    <li>Network traversals: walks and paths</li>
+  </ul>
+</section>
 
-	<script src="dist/reveal.js"></script>
-	<script src="plugin/notes/notes.js"></script>
-	<script src="plugin/markdown/markdown.js"></script>
-	<script src="plugin/highlight/highlight.js"></script>
-	<script>
-		// More info about initialization & config:
-		// - https://revealjs.com/initialization/
-		// - https://revealjs.com/config/
-		Reveal.initialize({
-			hash: true,
-				// Learn about plugins: https://revealjs.com/plugins/
-			plugins: [ RevealMarkdown, RevealHighlight, RevealNotes ]
-		});
-	</script>
-          <script src="plugin/math/math.js"></script>
-          <script>
-            Reveal.initialize({ plugins:[ RevealMath.MathJax3] });
-          </script>
+<section>
+  <span class="notes-ref"><a href="https://jjcrofts77.github.io/TMB-MATH34041/content/notebooks/Chapter1/Network.html">Notes §1.1</a></span>
+  <h2>Network basics</h2>
+  <p>This week we shall review some basic network concepts (as seen last week) from a mathematical perspective</p>
+  <div class="fragment">
+    <p>A <strong>network</strong> is a pair of sets $N = (V, E)$ such that</p>
+    \[ V = \left\{v_1, v_2, \ldots, v_n\right\} \qquad\qquad \answer{\text{set of $n$ nodes}} \]
+    <p>and</p>
+    \[ E = \left\{ e_1, e_2, \ldots, e_m\right\} \qquad\qquad \answer{\text{set of $m$ edges}} \]
+    <p>Edges consist of pairs of nodes, <em>i.e.</em> the $i$th edge is given by $e_i = (v_{i_1}, v_{i_2})$</p>
+  </div>
+</section>
+
+<section>
+  <div class="box example">
+    <span class="box-title" role="heading" aria-level="3">Example 2.1</span>
+    <div class="cols" style="grid-template-columns: 240px 1fr; align-items:center; gap:1em">
+      <img src="figures/svg/TMBL2-ex21a.svg" class="netfig" alt="Network on four nodes with every pair joined: edges 1-2, 1-3, 1-4, 2-3, 2-4, 3-4.">
+      <div>
+        \[ \begin{aligned} V_1 &amp;= \{v_1, v_2, v_3, v_4\}\\ E_1 &amp;= \{(1,2), (1,3), (1,4), (2,3), (2,4), (3,4)\} \end{aligned} \]
+        <p>This is an example of a <em>simple network</em></p>
+      </div>
+      <img src="figures/svg/TMBL2-ex21b.svg" class="netfig" alt="Directed network on four nodes: a self-loop at node 1, arrows 1 to 2 and 2 to 1, 1 to 4, 2 to 3 and 3 to 2, 2 to 4, and 4 to 3.">
+      <div>
+        \[ \begin{aligned} V_2 &amp;= \{v_1, v_2, v_3, v_4\}\\ E_2 &amp;= \{(1,1), (1,2), (1,4), (2,1), (2,3), (2,4), (3,2), (4,3)\} \end{aligned} \]
+        <p>This network is <em>not</em> simple</p>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Not simple: it has a self-loop (1,1) and its edges have directions.</aside>
+</section>
+
+<!-- ===================================================== Adjacency matrix (vertical stack) -->
+<section>
+  <section>
+    <p>The simplest and most common way of representing a network is via its <em>adjacency matrix</em> which we define as follows:</p>
+    \[ a_{ij} = \begin{cases}1&amp;i\sim j\\ 0&amp; \text{otherwise}\end{cases} \]
+    <div class="fragment">
+      <p>For the examples in the previous slide we have that</p>
+      <div class="cols even">
+        <div>(a)
+          \[ A = \begin{bmatrix}0&amp;1&amp;1&amp;1\\1&amp;0&amp;1&amp;1\\1&amp;1&amp;0&amp;1\\1&amp;1&amp;1&amp;0\end{bmatrix} = A^T \]</div>
+        <div>(b)
+          \[ A = \begin{bmatrix}1&amp;1&amp;0&amp;1\\1&amp;0&amp;1&amp;1\\0&amp;1&amp;0&amp;0\\0&amp;0&amp;1&amp;0\end{bmatrix} \neq A^T \]</div>
+      </div>
+      <p>An undirected network has a symmetric adjacency matrix</p>
+    </div>
+    <aside class="notes">Corrected (E1): the original wrote A = {1, 0}; the definition is entry by entry, a_ij.</aside>
+  </section>
+
+  <section>
+    <span class="notes-ref"><a href="https://jjcrofts77.github.io/TMB-MATH34041/content/notebooks/Chapter1/BasicStats.html">Notes §1.2</a></span>
+    <p>We can study a network by using our knowledge of linear algebra to study the adjacency matrix – we shall return to this!</p>
+    <p>We can also use the adjacency matrix to compute certain <em>network statistics</em>.</p>
+    <p>For example, the number of edges incident to a node can be computed as</p>
+    \[ \answer{k_i = \sum_{j=1}^n a_{ij}, \quad\text{i.e.}\quad \mathbf k = A\mathbf{1}\qquad \text{where $\mathbf{1}^T = (1, 1, \ldots, 1)$}} \]
+    <p>For a directed network we have</p>
+    \[ \answer{k_i^\mathrm{out} = \sum_{j=1}^n a_{ij}, \ \ \mathbf k^\mathrm{out}=A\mathbf{1} \quad\text{and}\quad k_j^\mathrm{in} = \sum_{i=1}^n a_{ij}, \ \ \mathbf k^\mathrm{in}= A^T\mathbf{1}} \]
+    <aside class="notes">Corrected (E2): k_i is a number and A1 a vector, so k = A1; the in-degree sums down column j, k_j^in = sum_i a_ij (the original summed over i but labelled the result k_i).</aside>
+  </section>
+
+  <!-- NEW: Python, adjacency -->
+  <section class="dense">
+    <h3>Python: networks and adjacency matrices</h3>
+    <p class="small">Every notebook starts with the same three lines (Jupyter book, Chapter 0):</p>
+    <pre><code class="language-python" data-trim data-snippet="s0_imports">
+import numpy as np                 # numbers, arrays and linear algebra
+import networkx as nx              # building and analysing networks
+import matplotlib.pyplot as plt    # plotting
+</code></pre>
+    <div class="cols" style="grid-template-columns: 1fr 270px; align-items:start">
+      <div class="box code">
+        <span class="box-title" role="heading" aria-level="4">The network of Example 2.3, built from its edge list</span>
+        <pre class="tall"><code class="language-python" data-trim data-line-numbers="1-2|3|4-5|6" data-snippet="s1_adjacency">
+net = nx.Graph()
+net.add_edges_from([(1, 2), (1, 4), (2, 4), (3, 4), (3, 5), (4, 5)])
+print(list(net.nodes()))                    # the order networkx keeps
+A = nx.to_numpy_array(net, nodelist=[1, 2, 3, 4, 5])
+print(A)                                    # rows in the order 1, ..., 5
+print(A.sum(axis=1))                        # row sums: k = A 1
+</code></pre>
+      </div>
+      <div class="fragment">
+        <p class="output-label">Output</p>
+<pre class="output" data-snippet="s1_adjacency">[1, 2, 4, 3, 5]
+[[0. 1. 0. 1. 0.]
+ [1. 0. 0. 1. 0.]
+ [0. 0. 0. 1. 1.]
+ [1. 1. 1. 0. 1.]
+ [0. 0. 1. 1. 0.]]
+[2. 2. 2. 4. 2.]</pre>
+      </div>
+    </div>
+    <p class="fragment small">networkx keeps the nodes in the order it first met them (1, 2, 4, 3, 5). Without <code>nodelist</code> the rows of $A$ would come in that order and not match the slides.</p>
+    <aside class="notes">NEW, optional. Same edge list as the first cell of Jupyter book 1.1 (where the graph is called N; here net, to keep N for the mathematical network). axis=1 means "along each row".</aside>
+  </section>
+</section>
+
+<section>
+  <div class="box example">
+    <span class="box-title" role="heading" aria-level="3">Example 2.2</span>
+    <div class="cols" style="grid-template-columns: 240px 1fr; align-items:center; gap:1em">
+      <img src="figures/svg/TMBL2-ex21a.svg" class="netfig" alt="The four-node network with every pair joined, from Example 2.1.">
+      <div>
+        <p>Each node of the network has equal degree</p>
+        \[ k_i = 3 \ \forall i \implies \mathbf{k} = \begin{bmatrix}3&amp;3&amp;3&amp;3\end{bmatrix}^T \]
+      </div>
+      <img src="figures/svg/TMBL2-ex21b.svg" class="netfig" alt="The directed four-node network with a self-loop at node 1, from Example 2.1.">
+      <div>
+        <p>This network is directed so we can compute two degree vectors</p>
+        \[ \mathbf{k}^\mathrm{in} = \begin{bmatrix}2&amp;2&amp;2&amp;2\end{bmatrix}^T \quad\text{and}\quad \mathbf{k}^\mathrm{out} = \begin{bmatrix}3&amp;3&amp;1&amp;1\end{bmatrix}^T \]
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== Mean degree, degree distribution (vertical stack) -->
+<section>
+  <section>
+    <p>The mean degree is given by</p>
+    \[ \begin{aligned}
+      \langle k\rangle &amp;= \frac{1}{n}\sum_{i=1}^n k_i\\
+      &amp;=\frac{1}{n}\sum_{i=1}^n\sum_{j=1}^n a_{ij}\\
+      &amp;= \frac{2m}{n} \quad\color{#8a4600}{\text{why is there a factor of 2 here?}}
+    \end{aligned} \]
+    <p>Here $m$ is the number of edges in the network</p>
+    <div class="fragment">
+      <p>In the case of a directed network we have that</p>
+      \[ \langle k^\mathrm{in}\rangle = \langle k^\mathrm{out}\rangle = \frac{m}{n} \qquad \text{(Exercise: prove this)} \]
+    </div>
+    <aside class="notes">Factor of 2: each undirected edge adds 1 to the degree of both its ends. Directed: each edge adds 1 to one out-degree and one in-degree. Check with Example 2.2(b): m = 8, n = 4, mean 2.</aside>
+  </section>
+
+  <!-- NEW: proof of the exercise -->
+  <section class="dense">
+    <h3>Exercise: proof that $\langle k^\mathrm{in}\rangle = \langle k^\mathrm{out}\rangle = m/n$</h3>
+    <p class="fragment">Each directed edge $i\to j$ gives exactly one entry $a_{ij}=1$ of $A$, so the sum of all the entries of $A$ is the number of edges:</p>
+    <div class="fragment">
+      \[ \sum_{i=1}^n\sum_{j=1}^n a_{ij} = m \]
+    </div>
+    <div class="fragment">
+      <p>Adding up the rows gives the out-degrees, and adding up the columns gives the in-degrees:</p>
+      \[ \sum_{i=1}^n k_i^\mathrm{out} = \sum_{i=1}^n\sum_{j=1}^n a_{ij} = m
+         \qquad\text{and}\qquad
+         \sum_{j=1}^n k_j^\mathrm{in} = \sum_{j=1}^n\sum_{i=1}^n a_{ij} = m \]
+    </div>
+    <div class="fragment">
+      <p>Divide by $n$:</p>
+      \[ \answer{\langle k^\mathrm{out}\rangle = \frac{1}{n}\sum_{i=1}^n k_i^\mathrm{out} = \frac{m}{n} = \frac{1}{n}\sum_{j=1}^n k_j^\mathrm{in} = \langle k^\mathrm{in}\rangle} \qquad \blacksquare \]
+    </div>
+    <p class="fragment accent">Each edge has one tail (adds 1 to one out-degree) and one head (adds 1 to one in-degree).
+      In an undirected network each edge gives two entries, $a_{ij}=a_{ji}=1$: hence the factor of 2 in $2m/n$.</p>
+    <aside class="notes">NEW, optional: the original left this as an exercise. Swapping the order of the double sum is the whole proof. Example 2.2(b): k_out = (3, 3, 1, 1) and k_in = (2, 2, 2, 2) both add up to m = 8, so both means are 8/4 = 2 (the self-loop (1,1) is one edge and one entry a_11 = 1, adding 1 to the out-degree and 1 to the in-degree of node 1). The last line answers the "why is there a factor of 2?" question on the previous slide, so reveal it only after the class has discussed that.</aside>
+  </section>
+
+  <!-- NEW: Python, directed degrees -->
+  <section>
+    <h3>Check it in Python: Example 2.2(b)</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-2|3|4|5" data-snippet="s2_directed">
+net = nx.DiGraph()                                     # a directed network
+net.add_edges_from([(1, 1), (1, 2), (1, 4), (2, 1), (2, 3), (2, 4), (3, 2), (4, 3)])
+A = nx.to_numpy_array(net, nodelist=[1, 2, 3, 4])
+print(A.sum(axis=1))                                   # row sums: out-degrees
+print(A.sum(axis=0))                                   # column sums: in-degrees
+</code></pre>
+    </div>
+    <div class="fragment">
+      <p class="output-label">Output</p>
+<pre class="output" data-snippet="s2_directed">[3. 3. 1. 1.]
+[2. 2. 2. 2.]</pre>
+      <p>$\mathbf k^\mathrm{out}=A\mathbf 1$ and $\mathbf k^\mathrm{in}=A^T\mathbf 1$; both average to $m/n=8/4=2$.</p>
+    </div>
+    <aside class="notes">NEW, optional. nx.DiGraph is a directed network: (1, 2) means an arrow from 1 to 2. axis=0 adds down each column.</aside>
+  </section>
+
+  <section class="dense">
+    <p>Given the degree sequence of a network we can compute the distribution of degrees</p>
+    <div class="box example">
+      <span class="box-title" role="heading" aria-level="3">Example 2.3</span>
+      <p>Suppose we have the network</p>
+      \[ V = \{v_1,v_2,v_3,v_4,v_5\}\quad \text{and}\quad E = \{(1,2),(1,4),(2,4),(3,4),(3,5),(4,5)\} \]
+    </div>
+    <div class="cols" style="grid-template-columns: 240px 1fr; align-items:start">
+      <img src="figures/svg/TMBL2-ex23.svg" class="netfig" style="height:250px"
+           alt="Network on five nodes shaped like an hourglass: triangle 1, 2, 4 on top and triangle 3, 4, 5 below, meeting at node 4.">
+      <div class="fragment">
+        <p>Then</p>
+        \[ p_0 = 0,\ p_1 = 0,\ p_2 = \frac{4}{5},\ p_3=0,\ p_4=\frac{1}{5},\ p_k=0 \text{ for } k\geq 5 \]
+        <p>where $p_k$ gives the probability that a randomly chosen node will have degree $k$.</p>
+        <p>Note that $\{p_k\}$ is a probability distribution since $\displaystyle \sum_{k=0}^\infty p_k = 1$.</p>
+        <p>This distribution is known as the <strong>degree distribution</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- NEW: Python, degree distribution -->
+  <section>
+    <h3>Check it in Python: Example 2.3</h3>
+    <div class="cols" style="grid-template-columns: 1fr 230px; align-items:start">
+      <div class="box code">
+        <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+        <pre class="tall"><code class="language-python" data-trim data-line-numbers="1-3|4|5|6-7|8" data-snippet="s3_degdist">
+net = nx.Graph()
+net.add_edges_from([(1, 2), (1, 4), (2, 4), (3, 4), (3, 5), (4, 5)])
+n = net.number_of_nodes()
+degrees = [d for node, d in net.degree()]
+k, counts = np.unique(degrees, return_counts=True)
+print(k)                                    # the degrees that occur
+print(counts / n)                           # p_k for those degrees
+print(2 * net.number_of_edges() / n)        # mean degree 2m/n
+</code></pre>
+      </div>
+      <div class="fragment">
+        <p class="output-label">Output</p>
+<pre class="output" data-snippet="s3_degdist">[2 4]
+[0.8 0.2]
+2.4</pre>
+      </div>
+    </div>
+    <p class="fragment">$p_2=0.8$, $p_4=0.2$ and every other $p_k=0$, as on the slide; $\langle k\rangle=\frac{2\times6}{5}=2.4$.</p>
+    <aside class="notes">NEW, optional. net.degree() gives (node, degree) pairs; line 4 keeps the degrees. np.unique lists only the degrees that occur, so the zeros (p_0, p_1, p_3) do not appear.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== Agenda 2 -->
+<section class="agenda-slide">
+  <h2>Lecture 2</h2>
+  <ul class="agenda">
+    <li class="done">Network basics</li>
+    <li class="current">Network traversals: walks and paths</li>
+  </ul>
+</section>
+
+<!-- ===================================================== Walks (vertical stack) -->
+<section>
+  <section>
+    <span class="notes-ref"><a href="https://jjcrofts77.github.io/TMB-MATH34041/content/notebooks/Chapter1/BSWalksAndPaths.html">Notes §1.3</a></span>
+    <p><em>Walks</em> and <em>paths</em> are related to network communication and so play an important role in network science</p>
+    <div class="box definition fragment">
+      <span class="box-title" role="heading" aria-level="3">Definition 2.1</span>
+      <p>A walk is any traversal of a network that follows edges:</p>
+      \[ (v_{i_1}, v_{i_2}), (v_{i_2}, v_{i_3}), (v_{i_3}, v_{i_4}), \ldots, (v_{i_k}, v_{i_{k+1}}) \]
+      <p>The number of edges is termed the length of the walk. If $v_{i_1}=v_{i_{k+1}}$ then the walk is closed.</p>
+    </div>
+    <p class="fragment">Importantly, the number of <em>walks of length $k$</em> in a network can be easily computed using the adjacency matrix</p>
+    <aside class="notes">Corrected (E3): v_{i_k+1} now v_{i_{k+1}} (the node after v_{i_k}, not a node index plus one).</aside>
+  </section>
+
+  <section>
+    <p>To see this, note the following theorem:</p>
+    <div class="box theorem">
+      <span class="box-title" role="heading" aria-level="3">Theorem 2.1</span>
+      <p>The number of walks of length $k$ in a network $N=(V, E)$ from node $v_i$ to node $v_j$ is given by the entry in position $(i, j)$ of the matrix $A^k$</p>
+    </div>
+    <div class="fragment">
+      <p>Some immediate consequences of the above are:</p>
+      <ul>
+        <li>The degree sequence is given by the diagonal entries of $A^2$</li>
+        <li class="fragment">The number of triangles in a network are given by $\displaystyle \frac{\mathrm{trace}(A^3)}{6}$</li>
+        <li class="fragment">A network is <em>connected</em> if for each pair of vertices $i, j$ there exists an integer $k$ such that $\left(A^k\right)_{ij}$ is non-zero</li>
+      </ul>
+    </div>
+  </section>
+</section>
+
+<!-- ===================================================== Example 2.4 (vertical stack) -->
+<section>
+  <section class="dense" style="font-size:0.82em">
+    <div class="box example">
+      <span class="box-title" role="heading" aria-level="3">Example 2.4</span>
+      <div class="cols" style="grid-template-columns: auto auto; justify-content:start; align-items:center; gap:2em">
+        <p>Let $N$ be the network with the adjacency matrix</p>
+        \[ A = \begin{bmatrix}0&amp;1&amp;0&amp;1&amp;0\\1&amp;0&amp;0&amp;1&amp;0\\0&amp;0&amp;0&amp;1&amp;1\\1&amp;1&amp;1&amp;0&amp;1\\0&amp;0&amp;1&amp;1&amp;0\end{bmatrix} \]
+      </div>
+    </div>
+    <div class="fragment">
+      <p>Then</p>
+      \[ A^2 = \begin{bmatrix}2&amp;1&amp;1&amp;1&amp;1\\1&amp;2&amp;1&amp;1&amp;1\\1&amp;1&amp;2&amp;1&amp;1\\1&amp;1&amp;1&amp;4&amp;1\\1&amp;1&amp;1&amp;1&amp;2\end{bmatrix}\quad\text{and}
+         \quad A^3 = \begin{bmatrix}2&amp;3&amp;2&amp;5&amp;2\\3&amp;2&amp;2&amp;5&amp;2\\2&amp;2&amp;2&amp;5&amp;3\\5&amp;5&amp;5&amp;4&amp;5\\2&amp;2&amp;3&amp;5&amp;2\end{bmatrix} \]
+      <p>and so</p>
+      \[ \mathbf{k}=\begin{bmatrix}2&amp;2&amp;2&amp;4&amp;2\end{bmatrix}\quad \text{and} \quad \mathrm{trace}\left(A^3\right) = \sum_{i=1}^5\left(A^3\right)_{ii} = 12 \implies \text{2 triangles} \]
+    </div>
+  </section>
+
+  <section>
+    <p>Let's check by drawing the network. Recall</p>
+    \[ \answer{\mathbf{k}=\begin{bmatrix}2&amp;2&amp;2&amp;4&amp;2\end{bmatrix}} \quad \text{and} \quad \mathrm{trace}\left(A^3\right) = \sum_{i=1}^5\left(A^3\right)_{ii} = 12 \]
+    <div class="cols fragment" style="grid-template-columns: 280px 1fr; align-items:center">
+      <img src="figures/svg/TMBL2-ex24-walks2.svg" class="netfig" style="height:300px"
+           alt="The hourglass network with node 2 highlighted and its two edges, to nodes 1 and 4, in orange: the two closed walks of length 2 from node 2 go out along one of these edges and straight back.">
+      <ul>
+        <li>There are two closed walks of length 2 at every node except node 4 (shown for node 2)</li>
+        <li>Node 4 has 4 such walks</li>
+        <li>This agrees with our result</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    <p>Let's check by drawing the network. Recall</p>
+    \[ \mathbf{k}=\begin{bmatrix}2&amp;2&amp;2&amp;4&amp;2\end{bmatrix}\quad \text{and}\quad \answer{\mathrm{trace}\left(A^3\right) = \sum_{i=1}^5\left(A^3\right)_{ii} = 12} \]
+    <div class="cols" style="grid-template-columns: 280px 1fr; align-items:center">
+      <img src="figures/svg/TMBL2-ex24-triangles.svg" class="netfig" style="height:300px"
+           alt="The hourglass network with triangle 1, 2, 4 in orange and triangle 3, 4, 5 in green.">
+      <div>
+        <ul>
+          <li>There are two closed walks of length 3 at every node except node 4</li>
+          <li>Node 4 has 4 such walks</li>
+          <li>This agrees with our result ($12/6 = 2$ triangles)</li>
+        </ul>
+        <div class="box key">
+          <ul>
+            <li>A triangle is a closed walk of length 3</li>
+            <li>Be sure to take direction into account when counting: each triangle gives $6$ closed walks of length 3 ($3$ starting nodes $\times$ $2$ directions)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <aside class="notes">The yellow-on-black text image is now text; "direction" explained (it means the direction round the triangle, not directed edges).</aside>
+  </section>
+
+  <section>
+    <p>A final point before moving on is that since $A^2>0$ the network is clearly <strong>connected</strong>, a fact that is obvious from the picture</p>
+    <div class="cols" style="grid-template-columns: 280px 1fr; align-items:center">
+      <img src="figures/svg/TMBL2-ex23.svg" class="netfig" style="height:300px" alt="The hourglass network on five nodes.">
+      <ul>
+        <li>Since $A^2>0$ we can walk between any two nodes in the network in 2 steps</li>
+        <li>Again, this is clear from the picture</li>
+        <li>We say the network consists of a single <strong>connected component</strong></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- NEW: Check it in Python, Ex 2.4 -->
+  <section>
+    <h3>Check it in Python: Example 2.4</h3>
+    <div class="cols" style="grid-template-columns: 1fr 240px; align-items:start">
+      <div class="box code">
+        <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+        <pre><code class="language-python" data-trim data-line-numbers="1-5|6-7|8|9|10" data-snippet="s4_walks">
+A = np.array([[0, 1, 0, 1, 0],
+              [1, 0, 0, 1, 0],
+              [0, 0, 0, 1, 1],
+              [1, 1, 1, 0, 1],
+              [0, 0, 1, 1, 0]])
+A2 = A @ A                    # @ is matrix multiplication
+A3 = A2 @ A
+print(A2)
+print(np.diag(A2))            # diagonal of A^2: the degrees
+print(np.trace(A3) / 6)       # trace(A^3) / 6: the number of triangles
+</code></pre>
+      </div>
+      <div class="fragment">
+        <p class="output-label">Output</p>
+<pre class="output" data-snippet="s4_walks">[[2 1 1 1 1]
+ [1 2 1 1 1]
+ [1 1 2 1 1]
+ [1 1 1 4 1]
+ [1 1 1 1 2]]
+[2 2 2 4 2]
+2.0</pre>
+      </div>
+    </div>
+    <aside class="notes">NEW, optional. A * A would multiply entry by entry (giving A again, as the entries are 0 and 1); @ is the matrix product. The same network as Example 2.3.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== Directed connectivity (vertical stack) -->
+<section>
+  <section>
+    <p>Note that for a directed network we generalise the concept of connectedness to either include or disregard directionality</p>
+    <div class="cols" style="grid-template-columns: 1fr 250px 250px; align-items:start">
+      <ul>
+        <li>A network is <strong>strongly connected</strong> if a directed walk exists between all nodes</li>
+        <li>If it is not possible to travel between some node pair via a directed walk, but it is possible if direction is ignored, then we say that the network is <strong>weakly connected</strong></li>
+      </ul>
+      <figure>
+        <img src="figures/svg/TMBL2-strong.svg" class="netfig" alt="The directed network of Example 2.1(b), with a self-loop at node 1: every node can reach every other along the arrows.">
+        <figcaption>Strongly connected</figcaption>
+      </figure>
+      <figure>
+        <img src="figures/svg/TMBL2-weak.svg" class="netfig" style="height:250px" alt="Directed hourglass network: arrows 1 to 2, 4 to 1, 4 to 2, 4 to 3, 3 to 5 and 5 to 4. Node 2 has no outgoing arrows.">
+        <figcaption>Weakly connected</figcaption>
+      </figure>
+    </div>
+    <aside class="notes">Corrected: "the concept of directedness" now connectedness (E3); "not possible to travel between any node pair" now "some node pair". In the weak example nothing leaves node 2.</aside>
+  </section>
+
+  <section>
+    <p>If a network consists of more than one component then we say it is <strong>disconnected</strong></p>
+    <figure>
+      <img src="figures/svg/TMBL2-disconnected.svg" style="height:260px;width:auto"
+           alt="Directed network in two pieces: the weakly connected hourglass on nodes 1 to 5, and separately a directed triangle 6 to 8, 8 to 7, 7 to 6.">
+    </figure>
+    <ul>
+      <li>This example consists of two components
+        \[ V_1 = \left\{v_1, v_2, v_3, v_4, v_5\right\} \quad \text{and} \quad V_2 = \left\{ v_6, v_7, v_8\right\} \]</li>
+      <li class="fragment">The first component is weakly connected and the second is <strong>strongly connected</strong></li>
+      <li class="fragment">The network is disconnected</li>
+    </ul>
+  </section>
+
+  <section class="dense">
+    <div class="cols" style="grid-template-columns: 1fr 300px; align-items:center">
+      <p>Importantly, once the nodes are numbered component by component, the adjacency matrix of a network consisting of multiple components is block diagonal, where each block represents a connected component</p>
+      <div>\[ A = \begin{bmatrix}A_1&amp;&amp;&amp;\\&amp;A_2&amp;&amp;\\&amp;&amp;\ddots&amp;\\&amp;&amp;&amp;A_q\end{bmatrix} \]</div>
+    </div>
+    <div class="fragment cols" style="grid-template-columns: 1fr 330px; align-items:center">
+      <div style="font-size:0.85em">
+        <p>The adjacency matrix for the example overpage is:</p>
+        \[ A = \begin{bmatrix}0&amp;1&amp;0&amp;0&amp;0&amp;&amp;&amp;\\0&amp;0&amp;0&amp;0&amp;0&amp;&amp;&amp;\\0&amp;0&amp;0&amp;0&amp;1&amp;&amp;&amp;\\1&amp;1&amp;1&amp;0&amp;0&amp;&amp;&amp;\\0&amp;0&amp;0&amp;1&amp;0&amp;&amp;&amp;\\&amp;&amp;&amp;&amp;&amp;0&amp;0&amp;1\\&amp;&amp;&amp;&amp;&amp;1&amp;0&amp;0\\&amp;&amp;&amp;&amp;&amp;0&amp;1&amp;0\end{bmatrix}
+           = \begin{bmatrix}A_1&amp;\\&amp;A_2\end{bmatrix} \]
+      </div>
+      <img src="figures/svg/TMBL2-disconnected.svg" style="width:100%;height:auto" alt="The two-component directed network from the previous slide.">
+    </div>
+    <aside class="notes">Corrected (please check): row 3 was all zeros, but the figure has the edge 3 -> 5, so a_35 = 1. "Once the nodes are numbered component by component" added: with another numbering the blocks are mixed up.</aside>
+  </section>
+
+  <!-- NEW: Check it in Python, components -->
+  <section class="dense">
+    <h3>Check it in Python: components</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-3|4|5|6|7-8" data-snippet="s5_components">
+net = nx.DiGraph()
+net.add_edges_from([(1, 2), (4, 1), (4, 2), (4, 3), (3, 5),
+                    (5, 4), (6, 8), (8, 7), (7, 6)])
+print(nx.is_weakly_connected(net))
+print(list(nx.weakly_connected_components(net)))
+print(list(nx.strongly_connected_components(net)))
+A = nx.to_numpy_array(net, nodelist=range(1, 9))
+print(A.astype(int))                        # 0 and 1 instead of 0. and 1.
+</code></pre>
+    </div>
+    <div class="cols fragment" style="grid-template-columns: auto 1fr; align-items:start; gap:1.5em">
+      <div>
+        <p class="output-label">Output</p>
+<pre class="output" style="font-size:17px" data-snippet="s5_components">False
+[{1, 2, 3, 4, 5}, {8, 6, 7}]
+[{2}, {1}, {3, 4, 5}, {8, 6, 7}]
+[[0 1 0 0 0 0 0 0]
+ [0 0 0 0 0 0 0 0]
+ [0 0 0 0 1 0 0 0]
+ [1 1 1 0 0 0 0 0]
+ [0 0 0 1 0 0 0 0]
+ [0 0 0 0 0 0 0 1]
+ [0 0 0 0 0 1 0 0]
+ [0 0 0 0 0 0 1 0]]</pre>
+      </div>
+      <ul class="small" style="margin-top:1.2em">
+      <li>Two weak components; $\{6,7,8\}$ is strongly connected, while in the first component only $\{3,4,5\}$ can reach each other.</li>
+      <li>The matrix is block diagonal, with $a_{35}=1$.</li>
+    </ul>
+    </div>
+    <aside class="notes">NEW, optional. The components come back as Python sets {…}, which print in their own order. .astype(int) shows 0 and 1 instead of 0. and 1.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== NEW: quick check -->
+<section class="dense">
+  <div class="box check">
+    <span class="box-title" role="heading" aria-level="3">Quick check (4 minutes)</span>
+    <p>(a) An undirected network has $n=6$ nodes with degrees $3, 2, 2, 2, 2, 1$. How many edges does it have, and what is $\langle k\rangle$?</p>
+    <p>(b) For the path $1-2-3$, write down $A$ and $A^2$. How many walks of length 2 go from node 1 to node 3?</p>
+    <p>(c) The directed network $1\to2$, $2\to3$, $3\to1$, $3\to4$. Strongly connected, weakly connected, or disconnected?</p>
+  </div>
+  <div class="fragment">
+    <p><strong>Answers.</strong>
+      (a) $\sum k_i=12=2m$, so $m=6$ and $\langle k\rangle=\frac{12}{6}=2$.
+      (b) $A=\begin{bmatrix}0&amp;1&amp;0\\1&amp;0&amp;1\\0&amp;1&amp;0\end{bmatrix}$, $A^2=\begin{bmatrix}1&amp;0&amp;1\\0&amp;2&amp;0\\1&amp;0&amp;1\end{bmatrix}$; $(A^2)_{13}=1$ walk ($1\to2\to3$).
+      (c) Weakly connected: nothing leaves node 4, but ignoring directions every node is reached.</p>
+  </div>
+  <aside class="notes">NEW, optional. Problem Sheet 1 is not in the folder, so overlap with it could not be checked.</aside>
+</section>
+
+<!-- ===================================================== NEW: common mistakes -->
+<section class="dense">
+  <h3>Common mistakes</h3>
+  <div class="cols even" style="align-items:start">
+    <div class="box key">
+      <span class="box-title" role="heading" aria-level="4">Common mistakes</span>
+      <ul>
+        <li>Forgetting the factor 2: $\sum_i k_i=2m$ for an undirected network.</li>
+        <li>Mixing up rows and columns: out-degrees are row sums, in-degrees are column sums.</li>
+        <li>Counting triangles as $\mathrm{trace}(A^3)$: divide by $6$.</li>
+        <li>Python: <code>A * A</code> is entry by entry, <code>A @ A</code> is the matrix product; without <code>nodelist</code> the rows of $A$ may not be in the order $1,\dots,n$.</li>
+      </ul>
+    </div>
+    <div class="box check">
+      <span class="box-title" role="heading" aria-level="4">Sanity checks</span>
+      <ul>
+        <li>An undirected network has $A=A^T$.</li>
+        <li>The diagonal of $A^2$ is the degree sequence (simple undirected network).</li>
+        <li>$\sum_k p_k=1$.</li>
+        <li>For a directed network, $\sum_i k_i^\mathrm{in}=\sum_i k_i^\mathrm{out}=m$.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== Review -->
+<section class="review">
+  <h2>Lecture 2 Review</h2>
+  <ul>
+    <li>In this lecture we covered
+      <ul>
+        <li>Network basics</li>
+        <li>Walks and paths</li>
+      </ul>
+    </li>
+    <li>After this lecture you should
+      <ul>
+        <li>understand the basics in network science</li>
+        <li>know the difference between a walk and a path</li>
+        <li>know how to compute the number of walks using the adjacency matrix</li>
+      </ul>
+    </li>
+  </ul>
+  <p class="small muted">Practise: Problem Sheet 1 · Seminar: Jupyter book <a href="https://jjcrofts77.github.io/TMB-MATH34041/content/notebooks/Chapter1/Network.html">1.1</a>, <a href="https://jjcrofts77.github.io/TMB-MATH34041/content/notebooks/Chapter1/BasicStats.html">1.2</a> and <a href="https://jjcrofts77.github.io/TMB-MATH34041/content/notebooks/Chapter1/BSWalksAndPaths.html">1.3</a></p>
+  <aside class="notes">Review unchanged (word for word). Flag (E4): paths are defined in Lecture 3, not here.</aside>
+</section>
+
+</div>
+</div>
+
+<script src="dist/reveal.js"></script>
+<script src="plugin/notes/notes.js"></script>
+<script src="plugin/highlight/highlight.js"></script>
+<script src="plugin/math/math.js"></script>
+<script>
+  Reveal.initialize({
+    width: 1280,
+    height: 720,
+    hash: true,
+    slideNumber: 'c/t',
+    center: false,
+    transition: 'fade',
+    transitionSpeed: 'fast',
+    mathjax3: {
+      mathjax: 'plugin/math/mathjax/tex-mml-chtml.js',   // local copy: works offline
+      tex: {
+        macros: {
+          // boxed final answer
+          answer: ['\\bbox[4px,border:2px solid navy]{#1}', 1]   // named colour: MathJax reads '#' as a parameter and splits options on commas
+        }
+      }
+    },
+    plugins: [ RevealMath.MathJax3, RevealHighlight, RevealNotes ]
+  });
+</script>
 </body>
-
 </html>
-

@@ -1,447 +1,611 @@
 <!DOCTYPE html>
-<html>
+<!--
+  Restyled Lecture 5 (small-world networks; spectral properties; the Perron-Frobenius theorem), December 2026.
+  Lab template (tmb-teaching.css) plus "Check it in Python" boxes (lab meeting 2026-12-14, GP-008), as in the TMBL4 pilot.
+  Original in ../archive-2026-12-14-TMBL5-before-restyle.zip; also in Dropbox version history.
+  New teaching material is marked NEW; every NEW slide is optional and can be skipped. Review slide unchanged.
+  Also fixes: v3 CSS with v4 JS, Reveal.initialize called twice, \color{white} boxes, neon green, <font> tags,
+  absolutely positioned images, empty <title>, zoom blocked, no alt text; MathJax bundled locally (offline).
+
+  Corrections (please check; E10-E12 in agent-notes.md):
+    1. E10: Theorem 5.1 said lambda_1 > |lambda_i| for every irreducible A. For irreducible A only lambda_1 >= |lambda_i|
+       holds; the strict inequality needs A primitive (some power A^k has all entries positive). Counterexample: any
+       bipartite network, e.g. the path 1-2-3-4 (eigenvalues +-1.618, +-0.618; NEW Python slide). Same fix as LS E12
+       (LSL11), wording agreed at action 27.
+    2. E11: "reducible => permutable to block diagonal" holds only for undirected networks; in general the relabelled
+       matrix is block (upper) triangular. Both forms are now shown.
+    3. E12: Example 5.3 rewritten: "connected" added; "x_j is the maximum entry" -> largest in modulus; the summation
+       index is l (k was the index, the degree k_j and the regularity k on one line); the unfinished first sentence
+       ("... and since |lambda_i| <= Delta(N)") completed; the conclusion now says why lambda_1 = k.
+    4. Characteristic polynomial: "give the eigenvalues lambda_1, ..., lambda_n" -> the distinct eigenvalues
+       lambda_1, ..., lambda_k with n_1 + ... + n_k = n (the product has k factors). Letter k is also the degree:
+       notation table, action 27.
+    5. Typos: Perron-Frobenious / Perron-Frobeius -> Perron-Frobenius; "ran in the 1960s" -> "run"; "immediatley";
+       Watts-Strogatz with an en dash; garbled "Alongside the RHS figure, that a range of p values exist" reworded;
+       unclosed <ul>.
+    6. Milgram: "On average it took 6 steps" kept as "about 6"; the book says 5.5 and Travers and Milgram (1969)
+       report 5.2 intermediaries in the 64 completed chains out of 296. Speaker note; please check.
+  Figures: WSSmallWorld.png (Nature watermark) replaced by two figures made by the Python on the slides (rings, and the
+  C(p)/C(0), L(p)/L(0) sweep for n = 1000, k = 10, one network per p, so noisier than WS's average of 20);
+  MilgramNetwork.png and Ex5p1a/b.png redrawn as SVG (same networks); MatrixUnStruct/Struct.png (MATLAB spy plots)
+  regenerated in Python with groups of 100, 25 and 30 nodes, chosen to look like the original (please check);
+  the four biology pictures copied without their coloured frames to figures/tmbl5/ (originals untouched).
+  NEW: four optional Python slides; quick check (avoids PS2 Q2(b) and Q3(b): spectra of C_n and K_n); common mistakes.
+  Code: ../scripts/tmbl5/*.py. Figures and checks: ../scripts/makefigs_tmbl5.py (--check confirms that the code and
+  output shown here match the tested files).
+  Portrait of Stanley Milgram (1974, public domain as tagged on Commons) added to the Milgram slide (2026-12-15);
+  credits in figures/portraits/CREDITS.md.
+-->
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
-  <title></title>
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta
-    name="apple-mobile-web-app-status-bar-style"
-    content="black-translucent" />
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <link rel="stylesheet" href="reveal.js/css/reveal.css"/>
-  <link rel="stylesheet" href="reveal.js/css/theme/simple.css" id="theme">
-  <link rel="stylesheet" href="main.css">
+  <title>Topics in Mathematical Biology, Lecture 5: Small worlds and Perron–Frobenius</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="dist/reset.css">
+  <link rel="stylesheet" href="dist/reveal.css">
+  <link rel="stylesheet" href="dist/theme/white.css">
+  <link rel="stylesheet" href="tmb-teaching.css">
+  <style>
+    .bio-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5em 1.2em; margin-top: 0.3em; align-items: end; }
+    .bio-grid figure { margin: 0; text-align: center; }
+    .bio-grid figure.wide { grid-column: 1 / -1; }
+    .bio-grid img { max-height: 210px; max-width: 100%; width: auto; height: auto; }   /* never distort */
+    .bio-grid figure.wide img { max-height: 190px; }
+    .bio-grid figcaption { font-size: 0.62em; margin-top: 0.15em; }
+  </style>
 </head>
 <body>
+<div class="reveal">
+<div class="slides">
 
- <div class="reveal">
-    <div class="slides">
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<section>
-		 <h1 class="r-fit-text">Topics in Mathematical Biology</h1>
-		<h2>Lecture 5</h2>
-		<p style="font-size:48px; color: #00FF00">Jonathan Crofts</p>        
-		<p style="color: #00FF00">Nottingham Trent University</p>
-    </section>
-	  
-	<!-- ################################################### -->
-    <!-- ################################################### -->				
-	<section align="left">
-		<h1 class="r-fit-text">Topics in Mathematical Biology L5</h1>
-		<br>
-		<ul>
-			<li style="color: #00FF00">Small-world networks</li>
-			<br>
-			<li>Spectral properties of networks</li>			
-			<br>
-			<li>The Perron-Frobenius theorem</li>			
-		</ul>		
-	</section>	
-	
-	<section>
-		<section  align="left">
-		<h3>Small-world networks</h3>
-		<p>One of the most popular concepts to date in network science is that of 
-		the <em style="color:#00FF00">small-world network</em>, <em>i.e.</em> a network 
-		that simultaneously shares the two properties</p>
-		<ol>
-			<li><p>A small characteristic path-length</p>
-			\[
-			\color{red}{\boxed{\color{white}{
-				\langle l\rangle \propto \log{n}
-				}}}
-			\]
-			<p>Here $n = |V|$ is the order of the network</p></li>
-			<li>A 'large' clustering coefficient</li>
-		</ol>
-		<p class="fragment fade-in">Before looking in more detail at the mathematics behind such networks
-		let us consider an important social experiment ran in the 1960s</p>
-		</section>
-	
-		<section  align="left">				
-		<h3>Milgram's experiment</h3>
-		<p>In 1967 Stanley Milgram, a social psychologist, ran a now famous experiment. He posed the 
-		following question: How many intermediate links separate two randomly selected individuals 
-		in a society?</p>
-		
-		<leftSide style="width:40%;text-align:center">
-		<img style="margin:0px;padding:20px"				
-		height="350"					
-		src="figures/Milgram.gif">
-		</leftSide>
-		
-		<rightSide style="width:60%;text-align:left">	
-		<font size="5">
-		<p>The Experiment</p>
-		
-		<ul>
-			<li>Random people were selected in Omaha, Nebraska</li><br>			
-			<li>They had to forward a package to named individuals in Boston following
-			two simple rules</li><br>
-			<ol>
-				<li>If you know the target by name forward immediatley</li><br>
-				<li>Otherwise, mail the package + instructions to a person you know
-				by name who is more likely to know the target</li>
-			</ol>
-		</ul>
-		</font>
-		</rightSide>
-		</section>		
-		
-		<section  align="left">		
-		<leftSide style="width:40%;text-align:center">
-		<img style="margin:0px;padding:20px"				
-		height="300"					
-		src="figures/Milgram.gif">
-		</leftSide>
-		
-		<rightSide style="width:60%;text-align:center">	
-		<img style="margin:0px;padding:20px"				
-		height="300"					
-		src="figures/MilgramNetwork.png">
-		</rightSide>
-		
-		<p>Milgram’s experiment can be considered as finding the
-		characteristic path-length in the network of acquaintances, or 
-		rather,  the appropriate subnetwork that includes only those 
-		acquaintances that are likely to be able to help the package 
-		reach its goal.</p>
-		
-		<p class="fragment fade-in" style="color:#00FF00">On average it took
-		6 steps for the packages to reach their target coining the famed 6 
-		degrees of separation (Kevin Bacon game <em>etc.</em>)</p>		
-		</section>
-	
-	</section>	
-	
-	<section>
-		<section  align="left">
-		<h3>Watts-Strogatz small-world model</h3>
-		<p>	The idea behind the Watts-Strogatz model is a simple one: real-world 
-		networks are neither lattice-like nor random but lie somewhere in-between.</p>		
-		
-				
-		<leftSide style="width:40%;text-align:left">
-		<font size="5">
-		<p>To model this hybrid-like structure, WS started off with a lattice graph 
-		(LHS figure) and added `short-cuts' by rewiring existing edges with 
-		some probability $p$.</p>
-		
-		</font>
-		</leftSide>
-		
-		<rightSide style="width:60%;text-align:left">	
-		<img style="margin:20px;padding:20px"				
-		height="150"					
-		src="figures/WSSmallWorld.png">
-		<br>
-		
-		</rightSide>
-		
-		<font size="5">
-		<ul>
-			<li class="fragment fade-in">For small $p$ only a few edges are rewired meaning that the lattice structure 
-		is preserved, whilst the addition of the short-cuts greatly reduces the 
-		average path-length</li><br>
-			<li class="fragment fade-in">Alongside the RHS figure, that a range of $p$ values exist for which the network 
-		is small-world, i.e. it has large clustering and a small average 
-		path-length</li>
-		<ul>
-		</font>	
-		
-		</section>
-	
-		<section  align="left">				
-		<p>Examples of biological networks that are small-world include</p>
-		<ul>
-		<li>Cortical networks</li><br>
-		<li class="fragment fade-in" data-fragment-index="0">Metabolic networks</li><br>
-		<li class="fragment fade-in" data-fragment-index="1">Protein-protein interaction networks</li><br>
-		<li class="fragment fade-in" data-fragment-index="2">Gene regulatory networks</li><br>
-		</ul>
-		
-		<img style="margin:0px;padding:0px;position:absolute;top:100px;left:450px"				
-				height="125"					
-				src="figures/Cortical.png">
-		<img style="margin:0px;padding:0px;position:absolute;top:250px;left:750px"				
-				height="150"					
-				src="figures/Metabolic.jpg"
-				class="fragment fade-in" data-fragment-index="0">
-		<img style="margin:0px;padding:0px;position:absolute;top:350px;left:500px"				
-				height="200"					
-				src="figures/PPI.png"
-				class="fragment fade-in" data-fragment-index="1">
-		<img style="margin:0px;padding:0px;position:absolute;top:400px;left:150px"				
-				height="200"					
-				src="figures/GeneReg.png"
-				class="fragment fade-in" data-fragment-index="2">		
-		</section>
-	
-	</section>	
-			
-	<section align="left">
-		<h1 class="r-fit-text">Topics in Mathematical Biology L5</h1>
-		<br>
-		<ul>
-			<li>Small-world networks</li>
-			<br>
-			<li style="color: #00FF00">Spectral properties of networks</li>			
-			<br>
-			<li>The Perron-Frobenius theorem</li>			
-		</ul>		
-	</section>
-	
-	<section>		
-		<section  align="left">					
-		<h3>Spectral properties of networks</h3>
-		<p>Next, we consider the so-called <em style="color:#00FF00">Perron-Frobenious theorem</em></p>	
-		
-		<p>Firstly, let us remind ourselves of some important linear algebra results:</p>
-		
-		<ul>
-			<li><p>Recall that solutions of the characteristic polynomial</p>
-			\[
-			\chi_A(t) = (t-\lambda_1)^{n_1}(t-\lambda_2)^{n_2}\ldots (t-\lambda_k)^{n_k}
-			\]
-			<p>give the eigenvalues denoted $\lambda_1, \ldots, \lambda_n$</p>
-			</li>
-			<li>In the above the $n_1, n_2, \ldots, n_k$ give the 
-			<em style="color:#00FF00">algebraic multiplicities</em> of the eigenvalues</li>
-		</ul>
-		
-		<span class="fragment fade-in">
-		<p><b>Note:</b> the set of eigenvalues is called the <em style="color:#00FF00">spectrum</em>
-		and is denoted mathematically as $\sigma(A)$</p>
-		</span>
-		</section>
-		
-		<section  align="left">		
-		<textBox touch-action="none" >
-		<boxTitle>
-		<h3>Definition 5.1</h3>
-		</boxTitle>			
-		<p>A square matrix with <em>non-negative</em> entries (<em>i.e.</em> $\displaystyle a_{ij}\geq 0$)
-		is called <b>irreducible</b> if for all pairs of indices $(i,j)$
-		there exists a positive integer $k(i,j)$ such that $\left(A^k\right)_{ij}>0$</p>		
-		</textBox>	
+<section class="title-slide">
+  <h1>Topics in Mathematical Biology</h1>
+  <p class="module-code">MATH34041</p>
+  <p class="lecture">Lecture 5: Small worlds and Perron–Frobenius</p>
+  <p class="who">Jonathan Crofts<br>Nottingham Trent University</p>
+  <aside class="notes">
+    NEW and optional: the four Python slides (how the Watts–Strogatz figures and spy plots were made; checks of
+    Example 5.1, the Perron–Frobenius theorem and Example 5.3), the quick check and the common mistakes.
+    Seminar material: Jupyter book 2.2 (small worlds) and 1.5 (spectral properties).
+  </aside>
+</section>
 
-		<span class="fragment fade-in">
-		<font size="5">
-		<h3>Note</h3>
-		<ul>
-			<li>Recall that $\left(A^k\right)_{ij}$ counts the number of walks of length
-			$k$ between nodes $i, j$</li>
-			<li>It follows that a network is (strongly) connected iff it is irreducible</li>
-			<li>If $A$ is <em style="color:#00FF00">reducible</em> then it can be permuted 
-			(nodes relabelled) into block diagonal form <em>i.e.</em></li>
-			
-			\[
-			 A = \begin{pmatrix}
-					B_1 &&&\\&B_2&&\\&&\ddots&\\&&&B_k
-				 \end{pmatrix}
-			\]			
-		</ul>		
-		Each block represents a component
-		</font>
-		</span>
-		</section>
-										
-	</section>
-	
-	<section>
-	
-		<section  align="left">	
-		<h3>Example 5.1</h3>	
-		<p>Let $N$ be the network shown below</p>
-		<leftSide style="width:40%;text-align:left">
-		<img style="margin:0px;padding:20px"				
-				height="225"					
-				src="figures/Ex5p1a.png">
+<!-- ===================================================== Agenda 1 -->
+<section class="agenda-slide">
+  <h2>Lecture 5</h2>
+  <ul class="agenda">
+    <li class="current">Small-world networks</li>
+    <li>Spectral properties of networks</li>
+    <li>The Perron–Frobenius theorem</li>
+  </ul>
+</section>
 
-		<img style="margin:0px;padding:20px"				
-				height="225"					
-				src="figures/Ex5p1b.png"
-				class="fragment fade-in" data-fragment-index="0">				
-		</leftSide>
-		
-		<rightSide style="width:60%;text-align:left">	
-		<p></p><br>
-		<font size="4.5">
-		\[
-			A = \begin{pmatrix}
-			0&0&1&0&1\\0&0&0&1&0\\1&0&0&0&1\\0&1&0&0&0\\1&0&1&0&0
-			\end{pmatrix}
-		\]		
-		<center>
-		<p>Block structure not evident</p><br></center>
-		</font>
-		
-		<span class="fragment fade-in" data-fragment-index="0">
-		<font size="4.5">
-		\[
-			A = \begin{pmatrix}
-			0&1&1&0&0\\1&0&1&0&0\\1&1&0&0&0\\0&0&0&0&1\\0&0&0&1&0
-			\end{pmatrix}
-		\]		
-		<center>
-		<p style="color:#00FF00">Block structure evident after relabelling nodes</p>
-		</font>
-		</center>
-		</span>
-		</rightSide>
-		</section>
-		
-		<section  align="left">	
-		<h3>Example 5.2</h3>
-		<p>A more realistic example highlights the difficulty of observing 
-		network structure in real-world data</p>	
-		
-		<leftSide style="width:50%;text-align:left">
-		<center>
-		<img style="margin:0px;padding:0px"				
-				height="300"					
-				src="figures/MatrixUnStruct.png">
-		
-		<p>Random labelling of nodes</p>
-		</center>		
-		</leftSide>
-		
-		<rightSide style="width:50%;text-align:left">	
-		<center>
-		<img style="margin:0px;padding:0px"				
-				height="300"					
-				src="figures/MatrixStruct.png"
-				class="fragment fade-in" data-fragment-index="0">
-		
-		<p class="fragment fade-in" data-fragment-index="0" style="color:#00FF00">Relabelling of nodes reveals structure</p>
-		</center>
-		</span>
-		</rightSide>
-		</section>	
-		
-	</section>
-	
-	
-	<section align="left">
-		<h1 class="r-fit-text">Topics in Mathematical Biology L5</h1>
-		<br>
-		<ul>
-			<li>Small-world networks</li>
-			<br>
-			<li>Spectral properties of networks</li>			
-			<br>
-			<li style="color: #00FF00">The Perron-Frobenius theorem</li>			
-		</ul>		
-	</section>
-	
-	<section align="left">
-	<textBox touch-action="none" >
-		<boxTitle>
-		<h3>Theorem 5.1 (Perron-Frobenius)</h3>
-		</boxTitle>			
-		<p>Let $A\in\mathbb{R}^{n\times n}$ be non-negative and irreducible. Then</p>		
-		<ol>
-			<li> $A$ has a real positive eigenvalue $\lambda_1$ such that all other eigenvalues 
-			$\lambda_i$ for $i=2,\ldots, n$ satisfy $\lambda_1>|\lambda_i|$</li><br>
-		
-			<li>The eigenvalue $\lambda_1$ has algebraic multiplicity 1 and has an eigenvector 
-			$\mathbf{x}$ with all positive entries</li>
-		</ol>
-		</textBox>
-		<span class="fragment fade-in">
-		<h3>Remarks</h3>
-		<ul>
-			<li>The eigenvalue $\lambda_1$ is often referred to as the Perron-Frobenius 
-			eigenvalue</li>
-			<li>It follows that if $A$ is the adjacency matrix of a network consisting of a single
-			strongly connected component then</li>
-			<ol>
-				<li>$A$ has <em style="color:#00FF00">spectral radius</em> $\rho(A)=\lambda_1$</li>				
-				<li>The corresponding eigenvector has all positive entries</li>
-			</ol>
-		</ul>
-		</span>
-	</section>
-	
-	<section align="left">
-	<h3>Example 5.3</h3>
-	<p>Suppose $N=(V, E)$ is a $k$-regular network then</p>
-	\[
-	 \mathbf{x} = \begin{pmatrix}1,&1,&\ldots,&1\end{pmatrix}^T
-	\]
-	<p>is an eigenvector corresponding to the eigenvalue $\lambda_1=k$ and since
-	\[
-		|\lambda_i|\leq\Delta(N)\quad \forall i
-	\]
-	<p>where $\Delta(N)$ denotes the maximum degree of the network ($k$ here)</p>
-	
-	<span class="fragment fade-in">
-	<p>To see this, suppose $x_j$ is the maximum entry of the eigenvector,$\mathbf{x}$,  then</p>
-	\[
-	 |\lambda x_j| = |\lambda||x_j| = |(Ax)_j|=\left|\sum a_{jk}x_k\right|\leq 
-	 k_j|x_j|\leq\Delta(N)|x_j|
-	\]
-	</span>
-	
-	<p class="fragment fade-in" style="color:#00FF00">It follows that the Perron-Frobeius eigenvalue for a regular network is given by
-	\[
-	 \lambda_1 = k
-	\]
-	</p>
-	</section>
-	
-			
-	<section>
-		<h2 style="color:#00FF00">Lecture 5 Review</h2>
-		<br>				
-		<ul>						
-			<li>In this lecture we covered</li>
-				<ul>
-					<li>Small-world networks</li>
-					<li>Spectral properties of networks</li>																	
-					<li>Perron-Frobenius theorem</li>
-				</ul><br>
-			<li>After this lecture you should</li>
-				<ul>
-					<li>be aware of the small-world model of Watts and Strogatz and know how to 
-					check when a real-world network has this property</li>						
-					<li>be able to use spectral techniques to analyse the structure of a network</li>					
-				</ul><br>					
-		</ul>			
-	</section>
-						
-		</div>
-	</div>
+<!-- ===================================================== Small worlds (vertical stack) -->
+<section>
+  <section>
+    <span class="notes-ref">Notes §2.2</span>
+    <h3>Small-world networks</h3>
+    <p>One of the most popular concepts to date in network science is that of the
+      <strong>small-world network</strong>, <em>i.e.</em> a network that simultaneously shares the two properties</p>
+    <ol>
+      <li>A small characteristic path-length
+        \[ \answer{\langle l\rangle \propto \log n} \]
+        Here $n = |V|$ is the order of the network</li>
+      <li>A 'large' clustering coefficient</li>
+    </ol>
+    <p class="fragment">Before looking in more detail at the mathematics behind such networks
+      let us consider an important social experiment run in the 1960s.</p>
+  </section>
 
-	<script src="dist/reveal.js"></script>
-	<script src="plugin/notes/notes.js"></script>
-	<script src="plugin/markdown/markdown.js"></script>
-	<script src="plugin/highlight/highlight.js"></script>
-	<script>
-		// More info about initialization & config:
-		// - https://revealjs.com/initialization/
-		// - https://revealjs.com/config/
-		Reveal.initialize({
-			hash: true,
-				// Learn about plugins: https://revealjs.com/plugins/
-			plugins: [ RevealMarkdown, RevealHighlight, RevealNotes ]
-		});
-	</script>
-          <script src="plugin/math/math.js"></script>
-          <script>
-            Reveal.initialize({ plugins:[ RevealMath.MathJax3] });
-          </script>
+  <section>
+    <h3>Milgram's experiment</h3>
+    <p>In 1967 Stanley Milgram, a social psychologist, ran a now famous experiment. He posed the
+      following question: How many intermediate links separate two randomly selected individuals in a society?</p>
+    <div class="cols" style="grid-template-columns: 31% 1fr 150px; align-items:start">
+      <figure>
+        <img src="figures/Milgram.gif" style="height:300px;width:auto;max-width:100%"
+             alt="Map of the central and eastern United States with the starting point in Nebraska circled.">
+      </figure>
+      <div>
+        <p><strong>The experiment</strong></p>
+        <ul>
+          <li>Random people were selected in Omaha, Nebraska</li>
+          <li>They had to forward a package to named individuals in Boston following two simple rules
+            <ol>
+              <li>If you know the target by name forward immediately</li>
+              <li>Otherwise, mail the package + instructions to a person you know by name who is more likely to know the target</li>
+            </ol>
+          </li>
+        </ul>
+      </div>
+      <!-- NEW: portrait (credits in figures/portraits/CREDITS.md) -->
+      <div class="portraits" style="grid-template-columns: 1fr">
+        <figure>
+          <img src="figures/portraits/Milgram_1974_cropped.jpg" style="max-height:200px;width:auto" alt="Black-and-white newspaper photograph of Stanley Milgram in 1974: a bearded man with receding hair, in a jacket and patterned tie.">
+          <figcaption>Stanley Milgram (1974)</figcaption>
+        </figure>
+        <p class="credit">Photo: Dayton Daily News, 22 March 1974, via <a href="https://commons.wikimedia.org/wiki/File:Stanley_Milgram_1974.jpg">Wikimedia Commons</a>; public domain (cropped).</p>
+      </div>
+    </div>
+    <aside class="notes">Portrait NEW, optional; tagged public domain on Commons (US newspaper photo), please check. Credits in figures/portraits/CREDITS.md. Milgram (1933–1984) is better known for his obedience experiments; the small-world study is S. Milgram, Psychology Today 1 (1967) 61–67, and Travers and Milgram, Sociometry 32 (1969) 425–443.</aside>
+  </section>
+
+  <section>
+    <h3>Six degrees of separation</h3>
+    <figure>
+      <img src="figures/svg/TMBL5-milgram-chain.svg" style="height:330px;width:auto"
+           alt="Schematic chain of acquaintances drawn over the eastern United States: from the start in Nebraska through Iowa, Indiana, Tennessee, Virginia and New York to the target in Boston, six steps in all, with other acquaintances (Minnesota, Michigan, Georgia, North Carolina) shown as grey side links.">
+    </figure>
+    <p>Milgram's experiment can be considered as finding the characteristic path-length in the network of
+      acquaintances, or rather, the appropriate subnetwork that includes only those acquaintances that are
+      likely to be able to help the package reach its goal.</p>
+    <p class="fragment accent">On average it took about 6 steps for the packages to reach their target, coining the famed
+      6 degrees of separation (Kevin Bacon game <em>etc.</em>)</p>
+    <aside class="notes">Redrawn from MilgramNetwork.png (same chain). Please check the figure for "6": Travers and
+      Milgram, Sociometry 32 (1969) 425–443, report that 64 of 296 chains reached the target, with a mean of 5.2
+      intermediaries (so about 6 steps); the Jupyter book says 5.5. Only completed chains count, which biases the figure.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== Watts-Strogatz (vertical stack) -->
+<section>
+  <section>
+    <h3>Watts–Strogatz small-world model</h3>
+    <p>The idea behind the Watts–Strogatz model is a simple one: real-world networks are neither lattice-like
+      nor random but lie somewhere in-between.</p>
+    <p>To model this hybrid-like structure, WS started off with a lattice graph (left) and added
+      'short-cuts' by rewiring existing edges with some probability $p$.</p>
+    <figure>
+      <img src="figures/svg/TMBL5-ws-rings.svg" style="width:88%;height:auto;max-height:290px"
+           alt="Three networks of 20 nodes on a circle. Regular, p = 0: each node linked to its nearest neighbours round the ring. Small world, p = 0.1: the same ring with a few long chords. Random, p = 1: links criss-cross the circle at random.">
+    </figure>
+  </section>
+
+  <section>
+    <h3>Clustering and path-length as $p$ varies</h3>
+    <div class="cols" style="grid-template-columns: 1fr 44%; align-items:center">
+      <figure>
+        <img src="figures/svg/TMBL5-ws-sweep.svg" style="width:100%;height:auto;max-height:350px"
+             alt="Plot against the rewiring probability p on a log scale from 0.0001 to 1. Clustering C(p)/C(0), squares, stays near 1 until p is about 0.01 and then falls to near 0. Path-length L(p)/L(0), circles, falls quickly, to about 0.2 by p = 0.01.">
+      </figure>
+      <ul>
+        <li class="fragment">For small $p$ only a few edges are rewired meaning that the lattice structure is
+          preserved, whilst the addition of the short-cuts greatly reduces the average path-length</li>
+        <li class="fragment">The plot shows that a range of $p$ values exists (roughly $0.001$ to $0.03$ here) for which the
+          network is small-world, <em>i.e.</em> it has large clustering and a small average path-length</li>
+      </ul>
+    </div>
+    <aside class="notes">Our own version of the Watts–Strogatz (1998) figure, made by the Python on the next two slides: n = 1000, k = 10 as in the paper, but one network per p (WS averaged 20), so the points are a little noisier. Corrected: "Alongside the RHS figure, that a range of p values exist" reworded.</aside>
+  </section>
+
+  <!-- NEW: Python, rings -->
+  <section>
+    <h3>Python: drawing Watts–Strogatz networks</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">How the ring pictures were made</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-5|7-8|9|10-13|15" data-snippet="s1_ws_draw">
+n = 20
+k = 4                                    # each node starts linked to its k nearest neighbours
+p_values = [0, 0.1, 1]
+names = ["regular (p = 0)", "small world (p = 0.1)", "random (p = 1)"]
+plt.figure(figsize=(12, 4))
+
+for i in range(3):
+    net = nx.watts_strogatz_graph(n, k, p_values[i], seed=2)
+    pos = nx.circular_layout(net)        # nodes evenly spaced round a circle
+    plt.subplot(1, 3, i + 1)
+    nx.draw_networkx(net, pos, with_labels=False, node_size=60, edge_color="gray")
+    plt.title(names[i])
+    plt.axis("off")
+
+plt.show()
+</code></pre>
+    </div>
+    <aside class="notes">NEW, optional. Same pattern as the ER drawings in Lecture 4: only line 8 is new. watts_strogatz_graph(n, k, p) starts from the ring lattice and rewires each edge with probability p.</aside>
+  </section>
+
+  <!-- NEW: Python, sweep -->
+  <section>
+    <h3>Check it in Python: the Watts–Strogatz plot</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+      <pre class="tall"><code class="language-python" data-trim data-line-numbers="1-5|7-9|10-13|15-19" data-snippet="s2_ws_sweep">
+n = 1000
+k = 10
+lattice = nx.watts_strogatz_graph(n, k, 0)        # p = 0: the ring lattice
+C0 = nx.average_clustering(lattice)
+L0 = nx.average_shortest_path_length(lattice)
+
+p_values = [0.0001, 0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1]
+C = []                                            # empty lists, filled in by the loop
+L = []
+for p in p_values:
+    net = nx.watts_strogatz_graph(n, k, p, seed=1)
+    C.append(nx.average_clustering(net) / C0)
+    L.append(nx.average_shortest_path_length(net) / L0)
+
+plt.semilogx(p_values, C, "s", label="C(p) / C(0)")   # log scale on the p axis
+plt.semilogx(p_values, L, "o", label="L(p) / L(0)")
+plt.xlabel("rewiring probability p")
+plt.legend()
+plt.show()
+</code></pre>
+    </div>
+    <aside class="notes">NEW, optional. Longer than usual (19 lines), so step through it. New ideas: an empty list and .append (line 8 and 12). Takes about 10 seconds in Colab. Jupyter book 2.2 has an exercise on the same idea with n = 20; this one is not an answer to it.</aside>
+  </section>
+
+  <section>
+    <h3>Small worlds in biology</h3>
+    <p>Examples of biological networks that are small-world include</p>
+    <div class="bio-grid">
+      <figure class="wide">
+        <img src="figures/tmbl5/Cortical.png" alt="Four brain outlines with networks drawn on them: regular, small-world (ADHD), small-world (healthy) and random, as p increases from 0 to 1.">
+        <figcaption>Cortical networks</figcaption>
+      </figure>
+      <figure class="fragment">
+        <img src="figures/tmbl5/Metabolic.jpg" alt="A metabolic network: many small nodes linked to a few large hubs, with labelled metabolites such as ATP, ADP, NAD+, NADH, pyruvate and oxygen.">
+        <figcaption>Metabolic networks</figcaption>
+      </figure>
+      <figure class="fragment">
+        <img src="figures/tmbl5/PPI.png" alt="A dense protein–protein interaction network: hundreds of coloured nodes with many crossing links.">
+        <figcaption>Protein–protein interaction networks</figcaption>
+      </figure>
+      <figure class="fragment">
+        <img src="figures/tmbl5/GeneReg.png" alt="A small gene regulatory network: transcription factors and proteins joined by arrows for promoter binding, expression and regulation, with a legend.">
+        <figcaption>Gene regulatory networks</figcaption>
+      </figure>
+    </div>
+  </section>
+</section>
+
+<!-- ===================================================== Agenda 2 -->
+<section class="agenda-slide">
+  <h2>Lecture 5</h2>
+  <ul class="agenda">
+    <li class="done">Small-world networks</li>
+    <li class="current">Spectral properties of networks</li>
+    <li>The Perron–Frobenius theorem</li>
+  </ul>
+</section>
+
+<!-- ===================================================== Spectral properties (vertical stack) -->
+<section>
+  <section>
+    <span class="notes-ref">Notes §1.5</span>
+    <h3>Spectral properties of networks</h3>
+    <p>Next, we consider the so-called <strong>Perron–Frobenius theorem</strong>.</p>
+    <p>Firstly, let us remind ourselves of some important linear algebra results:</p>
+    <ul>
+      <li>Recall that the solutions of the characteristic polynomial
+        \[ \chi_A(t) = (t-\lambda_1)^{n_1}(t-\lambda_2)^{n_2}\cdots (t-\lambda_k)^{n_k} \]
+        give the distinct eigenvalues $\lambda_1, \ldots, \lambda_k$ of $A$</li>
+      <li>In the above the $n_1, n_2, \ldots, n_k$ give the <strong>algebraic multiplicities</strong> of the eigenvalues, with $n_1+\cdots+n_k=n$</li>
+    </ul>
+    <p class="fragment"><strong>Note:</strong> the set of eigenvalues is called the <strong>spectrum</strong>
+      and is denoted mathematically as $\sigma(A)$.</p>
+    <aside class="notes">Corrected: the original said the roots give lambda_1, ..., lambda_n, but the product has k factors (distinct eigenvalues). Notation: k here is not the degree.</aside>
+  </section>
+
+  <section class="dense">
+    <div class="box definition">
+      <span class="box-title" role="heading" aria-level="3">Definition 5.1</span>
+      <p>A square matrix with <em>non-negative</em> entries (<em>i.e.</em> $a_{ij}\geq 0$) is called
+        <strong>irreducible</strong> if for all pairs of indices $(i,j)$ there exists a positive integer
+        $k(i,j)$ such that $\left(A^k\right)_{ij}>0$.</p>
+    </div>
+    <div class="fragment">
+      <h3>Note</h3>
+      <ul>
+        <li>Recall that $\left(A^k\right)_{ij}$ counts the number of walks of length $k$ between nodes $i, j$</li>
+        <li>It follows that a network is (strongly) connected iff it is irreducible</li>
+        <li>If $A$ is <strong>reducible</strong> then the nodes can be relabelled so that $A$ is block upper triangular;
+          for an undirected network it is block diagonal:
+          \[ A = \begin{pmatrix} B_{11} &amp; B_{12}\\ 0 &amp; B_{22} \end{pmatrix}\ \text{(directed)}, \qquad
+             A = \begin{pmatrix} B_1 &amp;&amp;&amp;\\ &amp;B_2&amp;&amp;\\ &amp;&amp;\ddots&amp;\\ &amp;&amp;&amp;B_k \end{pmatrix}\ \text{(undirected)} \]
+        </li>
+      </ul>
+      <p>For an undirected network each block $B_i$ represents a component.</p>
+    </div>
+    <aside class="notes">Corrected (E11): the original said every reducible matrix can be permuted to block diagonal form. That is true for undirected networks only. Counterexample: the weakly connected network in Lecture 2: no walk back from the second group to the first, so B_21 = 0 but B_12 is not.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== Examples 5.1, 5.2 (vertical stack) -->
+<section>
+  <section class="dense">
+    <div class="box example">
+      <span class="box-title" role="heading" aria-level="3">Example 5.1</span>
+      <p>Let $N$ be the network shown below.</p>
+    </div>
+    <div class="cols even" style="align-items:start">
+      <div style="text-align:center">
+        <img src="figures/svg/TMBL5-ex51a.svg" style="height:185px;width:auto;margin:0"
+             alt="Network on five nodes: a triangle on nodes 1, 3 and 5, and a separate edge between nodes 2 and 4.">
+        \[ A = \begin{pmatrix} 0&amp;0&amp;1&amp;0&amp;1\\0&amp;0&amp;0&amp;1&amp;0\\1&amp;0&amp;0&amp;0&amp;1\\0&amp;1&amp;0&amp;0&amp;0\\1&amp;0&amp;1&amp;0&amp;0 \end{pmatrix} \]
+        <p class="small">Block structure not evident</p>
+      </div>
+      <div class="fragment" style="text-align:center">
+        <img src="figures/svg/TMBL5-ex51b.svg" style="height:185px;width:auto;margin:0"
+             alt="The same network with the nodes relabelled: the triangle is now nodes 1, 2 and 3, and the separate edge joins nodes 4 and 5.">
+        \[ A = \begin{pmatrix} 0&amp;1&amp;1&amp;0&amp;0\\1&amp;0&amp;1&amp;0&amp;0\\1&amp;1&amp;0&amp;0&amp;0\\0&amp;0&amp;0&amp;0&amp;1\\0&amp;0&amp;0&amp;1&amp;0 \end{pmatrix} \]
+        <p class="small accent">Block structure evident after relabelling nodes</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- NEW: Check it in Python, Ex 5.1 -->
+  <section class="dense">
+    <h3>Check it in Python: Example 5.1</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-5|6-7|8|9-10" data-snippet="s3_relabel">
+A = np.array([[0, 0, 1, 0, 1],
+              [0, 0, 0, 1, 0],
+              [1, 0, 0, 0, 1],
+              [0, 1, 0, 0, 0],
+              [1, 0, 1, 0, 0]])
+order = [0, 2, 4, 1, 3]       # nodes 1, 3, 5 first, then 2, 4 (Python counts from 0)
+B = A[order][:, order]        # reorder the rows, then the columns
+print(B)
+print(np.linalg.eigvalsh(A).round(3))    # eigenvalues of A, smallest first
+print(np.linalg.eigvalsh(B).round(3))    # ... and of the relabelled matrix
+</code></pre>
+    </div>
+    <div class="fragment cols" style="grid-template-columns: 34% 1fr; align-items:start">
+      <div>
+        <p class="output-label">Output</p>
+<pre class="output" data-snippet="s3_relabel">[[0 1 1 0 0]
+ [1 0 1 0 0]
+ [1 1 0 0 0]
+ [0 0 0 0 1]
+ [0 0 0 1 0]]
+[-1. -1. -1.  1.  2.]
+[-1. -1. -1.  1.  2.]</pre>
+      </div>
+      <p style="margin-top:1.4em">Relabelling the nodes does not change the spectrum: $\sigma(A)=\{2,1,-1,-1,-1\}$, the triangle's $\{2,-1,-1\}$ together with the edge's $\{1,-1\}$.</p>
+    </div>
+    <aside class="notes">NEW, optional. eigvalsh is for symmetric matrices (undirected networks): the eigenvalues are real and come out smallest first. Relabelling is B = P A P^T for a permutation matrix P, a similarity transformation.</aside>
+  </section>
+
+  <section>
+    <div class="box example">
+      <span class="box-title" role="heading" aria-level="3">Example 5.2</span>
+      <p>A more realistic example highlights the difficulty of observing network structure in real-world data.</p>
+    </div>
+    <figure>
+      <img src="figures/svg/TMBL5-spy.svg" style="height:390px;width:auto;max-width:100%"
+           alt="Two plots of the same 155 by 155 adjacency matrix, a dot for every nonzero entry. Left, random labelling: dots scattered everywhere, no pattern. Right, nodes labelled group by group: three dense square blocks on the diagonal (100, 25 and 30 nodes) and nothing elsewhere.">
+    </figure>
+    <p class="fragment accent">Relabelling of nodes reveals structure</p>
+    <aside class="notes">Regenerated in Python (next slide) to replace the MATLAB spy plots; the group sizes 100, 25, 30 match the original pictures by eye.</aside>
+  </section>
+
+  <!-- NEW: Python, spy plots -->
+  <section>
+    <h3>Python: spy plots</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">How the spy plots were made</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-4|6-7|8-11|12-15" data-snippet="s4_spy">
+sizes = [100, 25, 30]                               # three groups of nodes
+probs = [[0.5, 0, 0], [0, 0.7, 0], [0, 0, 0.6]]     # links only inside a group
+net = nx.stochastic_block_model(sizes, probs, seed=1)
+A = nx.to_numpy_array(net)
+
+rng = np.random.default_rng(1)
+order = rng.permutation(155)                        # a random labelling of the 155 nodes
+plt.figure(figsize=(10, 5))
+plt.subplot(1, 2, 1)
+plt.spy(A[order][:, order], markersize=1.5)         # a dot for every nonzero entry
+plt.title("random labelling")
+plt.subplot(1, 2, 2)
+plt.spy(A, markersize=1.5)
+plt.title("labelled group by group")
+plt.show()
+</code></pre>
+    </div>
+    <aside class="notes">NEW, optional. A stochastic block model is an ER network inside each group; with zeros off the diagonal of probs the network has three components, so A is reducible. Lecture 7 (communities) uses the same idea with small nonzero off-diagonal probabilities.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== Agenda 3 -->
+<section class="agenda-slide">
+  <h2>Lecture 5</h2>
+  <ul class="agenda">
+    <li class="done">Small-world networks</li>
+    <li class="done">Spectral properties of networks</li>
+    <li class="current">The Perron–Frobenius theorem</li>
+  </ul>
+</section>
+
+<!-- ===================================================== Perron-Frobenius (vertical stack) -->
+<section>
+  <section class="dense">
+    <div class="box theorem">
+      <span class="box-title" role="heading" aria-level="3">Theorem 5.1 (Perron–Frobenius)</span>
+      <p>Let $A\in\mathbb{R}^{n\times n}$ be non-negative and irreducible. Then</p>
+      <ol>
+        <li>$A$ has a real positive eigenvalue $\lambda_1$ such that all other eigenvalues $\lambda_i$ for
+          $i=2,\ldots, n$ satisfy $\lambda_1\geq|\lambda_i|$</li>
+        <li>The eigenvalue $\lambda_1$ has algebraic multiplicity 1 and has an eigenvector $\mathbf{x}$ with all positive entries</li>
+      </ol>
+      <p>If, in addition, $A$ is <strong>primitive</strong> (some power $A^k$ has all entries positive) then $\lambda_1&gt;|\lambda_i|$ for $i=2,\ldots,n$.</p>
+    </div>
+    <div class="fragment">
+      <h3>Remarks</h3>
+      <ul>
+        <li>The eigenvalue $\lambda_1$ is often referred to as the Perron–Frobenius eigenvalue</li>
+        <li>It follows that if $A$ is the adjacency matrix of a network consisting of a single strongly connected component then
+          <ol>
+            <li>$A$ has <strong>spectral radius</strong> $\rho(A)=\lambda_1$</li>
+            <li>The corresponding eigenvector has all positive entries</li>
+          </ol>
+        </li>
+      </ul>
+    </div>
+    <aside class="notes">Corrected (E10), please check: the original stated lambda_1 > |lambda_i| for every irreducible A. That needs primitivity; for irreducible A, lambda_1 >= |lambda_i|. Bipartite networks are never primitive and always have -lambda_1 as an eigenvalue (next slide). Same correction as LSL11 (LS E12).</aside>
+  </section>
+
+  <!-- NEW: Check it in Python, PF -->
+  <section>
+    <h3>Check it in Python: why "$\geq$" and not "$&gt;$"</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-2|3|4|5" data-snippet="s5_path">
+net = nx.path_graph(4)                   # 1 - 2 - 3 - 4: connected, so A is irreducible
+A = nx.to_numpy_array(net)
+vals, vecs = np.linalg.eigh(A)           # eigenvalues (smallest first) and eigenvectors
+print(vals.round(3))
+print(vecs[:, -1].round(3))              # eigenvector of the largest eigenvalue
+</code></pre>
+    </div>
+    <div class="fragment">
+      <p class="output-label">Output</p>
+<pre class="output" data-snippet="s5_path">[-1.618 -0.618  0.618  1.618]
+[0.372 0.602 0.602 0.372]</pre>
+      <ul>
+        <li>$\lambda_1=1.618$ is simple and its eigenvector is positive, as the theorem says.</li>
+        <li>But $|-1.618|=\lambda_1$: equality. The path is bipartite, so $A^k$ always has zero entries: $A$ is irreducible but not primitive.</li>
+      </ul>
+    </div>
+    <aside class="notes">NEW, optional. vecs[:, -1] is the last column (Python's -1 means "last"). The computer may return the eigenvector with every sign flipped; it is still all one sign. Avoids C_n, which is on Problem Sheet 2 (Q2(b)). lambda_1 = 2cos(pi/5), the golden ratio.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== Example 5.3 (vertical stack) -->
+<section>
+  <section class="dense">
+    <div class="box example">
+      <span class="box-title" role="heading" aria-level="3">Example 5.3</span>
+      <p>Suppose $N=(V, E)$ is a connected $k$-regular network. Then</p>
+      \[ \mathbf{x} = \begin{pmatrix}1,&amp;1,&amp;\ldots,&amp;1\end{pmatrix}^T \]
+      <p>is an eigenvector corresponding to the eigenvalue $\lambda_1=k$ (each row of $A$ contains $k$ ones, so $A\mathbf x=k\mathbf x$). Moreover</p>
+      \[ |\lambda_i|\leq\Delta(N)\quad \forall i \]
+      <p>where $\Delta(N)$ denotes the maximum degree of the network ($k$ here).</p>
+    </div>
+    <div class="fragment">
+      <p>To see this, let $A\mathbf x=\lambda\mathbf x$ and choose $j$ so that $|x_j|$ is the largest entry of $\mathbf{x}$ in modulus. Then</p>
+      \[ |\lambda||x_j| = |(A\mathbf x)_j|=\Bigl|\sum_{l} a_{jl}x_l\Bigr|\leq \sum_l a_{jl}|x_l| \leq k_j|x_j|\leq\Delta(N)|x_j| \]
+    </div>
+    <p class="fragment accent">Dividing by $|x_j|&gt;0$ gives $|\lambda|\le k$. It follows that the Perron–Frobenius eigenvalue for a regular network is given by
+      $\ \answer{\lambda_1 = k}$</p>
+    <aside class="notes">Corrected (E12): "connected" added (needed for the theorem); maximum entry -> largest in modulus; summation index l (k was the index, the degree and the regularity); the first sentence completed. Positive eigenvector (1, ..., 1) plus the bound give lambda_1 = k = rho(A).</aside>
+  </section>
+
+  <!-- NEW: Check it in Python, Ex 5.3 -->
+  <section>
+    <h3>Check it in Python: Example 5.3</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-2|3-5|6" data-snippet="s6_regular">
+net = nx.random_regular_graph(3, 10, seed=1)    # 10 nodes, every node has degree 3
+print(nx.is_connected(net))
+A = nx.to_numpy_array(net)
+x = np.ones(10)
+print(A @ x)                                     # A x = 3 x, so 3 is an eigenvalue
+print(np.linalg.eigvalsh(A).round(3) + 0.0)      # all |eigenvalues| &lt;= 3 ("+ 0.0" turns -0. into 0.)
+</code></pre>
+    </div>
+    <div class="fragment">
+      <p class="output-label">Output</p>
+<pre class="output" data-snippet="s6_regular">True
+[3. 3. 3. 3. 3. 3. 3. 3. 3. 3.]
+[-2.    -2.    -1.732 -1.    -0.414  0.     0.     1.732  2.414  3.   ]</pre>
+      <p>The largest eigenvalue is $\lambda_1=k=3$ and every $|\lambda_i|\le 3$.</p>
+    </div>
+    <aside class="notes">NEW, optional. @ is matrix multiplication in numpy (* would multiply entry by entry). Avoids K_n, which is on Problem Sheet 2 (Q3(b)). Sanity check: the eigenvalues add up to 0 = trace A. The "+ 0.0" (added 2026-12-15) stops numpy printing a rounding-error zero as "-0." on some machines.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== NEW: quick check -->
+<section class="dense">
+  <div class="box check">
+    <span class="box-title" role="heading" aria-level="3">Quick check (4 minutes)</span>
+    <p>(a) A directed network has edges $1\to2$, $2\to3$, $3\to1$. Is its adjacency matrix irreducible? What if we add a node $4$ and the single edge $3\to4$?</p>
+    <p>(b) The star network has centre $1$ and leaves $2,3,4$. Show that $\mathbf x=(\sqrt3,1,1,1)^T$ is an eigenvector of $A$. Which eigenvalue is it, and why must it be $\lambda_1$?</p>
+    <p>(c) An ER network and a WS network with small $p$ have the same $n$ and $\langle k\rangle$. Which one is small-world?</p>
+  </div>
+  <div class="fragment">
+    <p><strong>Answers.</strong> (a) Yes: every node reaches every other round the cycle. With node 4 it is reducible: no walk leaves node 4, so $(A^k)_{41}=0$ for all $k$.
+      (b) $A\mathbf x=(3,\sqrt3,\sqrt3,\sqrt3)^T=\sqrt3\,\mathbf x$, so $\lambda=\sqrt3$. The star is connected and $\mathbf x$ is positive, so this is the Perron–Frobenius pair: $\lambda_1=\sqrt3$, below $\Delta=3$ (equality needs a regular network). $(-\sqrt3,1,1,1)^T$ gives $-\sqrt3$: the star is bipartite.
+      (c) Both have small $\langle l\rangle$, but only the WS network has large clustering; ER has $\langle C\rangle=p=\frac{\langle k\rangle}{n-1}$, tiny. So WS.</p>
+  </div>
+  <aside class="notes">NEW, optional. Avoids Problem Sheet 2 Q2(b) and Q3(b) (spectra of C_n and K_n). (b) uses the fact that only the Perron–Frobenius eigenvalue has a positive eigenvector; say so if asked.</aside>
+</section>
+
+<!-- ===================================================== NEW: common mistakes -->
+<section class="dense">
+  <h3>Common mistakes</h3>
+  <div class="cols even" style="align-items:start">
+    <div class="box key">
+      <span class="box-title" role="heading" aria-level="4">Common mistakes</span>
+      <ul>
+        <li>"$\lambda_1&gt;|\lambda_i|$ for every connected network": bipartite networks (paths, stars, even cycles) also have $-\lambda_1$.</li>
+        <li>"Reducible means block diagonal": only for undirected networks; directed ones give block triangular.</li>
+        <li>Small world means small path-length <em>and</em> large clustering: ER networks have only the first.</li>
+        <li>Python counts from $0$: node $1$ is row <code>0</code>. <code>eigvalsh</code> lists eigenvalues smallest first, so $\lambda_1$ is the last.</li>
+      </ul>
+    </div>
+    <div class="box check">
+      <span class="box-title" role="heading" aria-level="4">Sanity checks</span>
+      <ul>
+        <li>For an undirected network the eigenvalues are real and add up to $\operatorname{tr}A=0$.</li>
+        <li>Relabelling the nodes never changes the spectrum.</li>
+        <li>$\rho(A)\le\Delta(N)$, with $\lambda_1=k$ for a connected $k$-regular network.</li>
+        <li>A Perron–Frobenius eigenvector from the computer may have every sign flipped: it is still all one sign.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== Review -->
+<section class="review">
+  <h2>Lecture 5 Review</h2>
+  <ul>
+    <li>In this lecture we covered
+      <ul>
+        <li>Small-world networks</li>
+        <li>Spectral properties of networks</li>
+        <li>Perron-Frobenius theorem</li>
+      </ul>
+    </li>
+    <li>After this lecture you should
+      <ul>
+        <li>be aware of the small-world model of Watts and Strogatz and know how to check when a real-world network has this property</li>
+        <li>be able to use spectral techniques to analyse the structure of a network</li>
+      </ul>
+    </li>
+  </ul>
+  <p class="small muted">Practise: Problem Sheet 2; Problem Sheet 3, Q3 · Seminar: <a href="https://jjcrofts77.github.io/TMB-MATH34041/content/notebooks/Chapter2/SmallWorlds.html">Jupyter book 2.2, Small-worlds</a> and <a href="https://jjcrofts77.github.io/TMB-MATH34041/content/notebooks/Chapter1/SpectralProperties.html">1.5, Spectral properties</a></p>
+  <aside class="notes">Review unchanged (word for word, including the hyphen in Perron-Frobenius).</aside>
+</section>
+
+</div>
+</div>
+
+<script src="dist/reveal.js"></script>
+<script src="plugin/notes/notes.js"></script>
+<script src="plugin/highlight/highlight.js"></script>
+<script src="plugin/math/math.js"></script>
+<script>
+  Reveal.initialize({
+    width: 1280,
+    height: 720,
+    hash: true,
+    slideNumber: 'c/t',
+    center: false,
+    transition: 'fade',
+    transitionSpeed: 'fast',
+    mathjax3: {
+      mathjax: 'plugin/math/mathjax/tex-mml-chtml.js',   // local copy: works offline
+      tex: {
+        macros: {
+          // boxed final answer
+          answer: ['\\bbox[4px,border:2px solid navy]{#1}', 1]   // named colour: MathJax reads '#' as a parameter and splits options on commas
+        }
+      }
+    },
+    plugins: [ RevealMath.MathJax3, RevealHighlight, RevealNotes ]
+  });
+</script>
 </body>
-
 </html>
-
-

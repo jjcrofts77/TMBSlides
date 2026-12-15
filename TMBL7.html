@@ -1,288 +1,432 @@
 <!DOCTYPE html>
-<html>
+<!--
+  Restyled Lecture 7 (network modularity; examples), December 2026.
+  Lab template (tmb-teaching.css) plus "Check it in Python" boxes (lab meeting 2026-12-14, GP-008), as in TMBL4-6.
+  Original in ../archive-2026-12-14-TMBL7-before-restyle.zip; also in Dropbox version history.
+  New teaching material is marked NEW; every NEW slide is optional and can be skipped. Review slide unchanged.
+  Also fixes: v3 CSS with v4 JS, Reveal.initialize called twice, \color{white} boxes, neon green, <font> tags,
+  absolutely positioned image, stray </span> tags, empty <title>, zoom blocked, no alt text; MathJax local (offline).
+
+  Corrections (please check; E15 in agent-notes.md):
+    1. E15: "Assume that k_1 >= k_2 >= ... k_1 >= 0" -> "... >= k_n >= 0"; the list {k_1, ..., k_n} is a degree
+       SEQUENCE (the original said degree distribution).
+    2. E15: "k_i k_j / 2m gives the probability that nodes i and j are connected" -> the expected number of edges
+       between i and j in the configuration model (roughly a probability when it is small).
+    3. E15: a_r was written without |.| and as a count of edges with an end in V_r, which does not match the derivation
+       (sum of degrees / 2m). Now a_r = (1/2m) sum_{j in V_r} k_j, "the fraction of edge ends attached to module r";
+       e_rr = |E_r| / m (the set of ordered pairs (u,v) counted each edge twice).
+    4. The stubs figure showed degrees 5, 5, 4, 2, 1: 17 stubs, which cannot all be paired. Redrawn with 5, 5, 4, 2, 2
+       (18 stubs). Please check.
+    5. Typos: "algorithms provides"; Newman-Girvan with an en dash; "network N" typed as a Unicode italic letter.
+  Solutions to Ex 7.1 and 7.2 were blank in the original (agent-notes Q8). At the module leader's request (2026-12-14) the
+  worked solutions are now on the Solution slides, revealed step by step with fragments so they can still be worked live. Ex 7.1: Q = 7/18 - (16/36)^2 + 9/18 - (20/36)^2 = 0.383 (checked).
+  Python and Problem Sheet 5: Ex 7.1 is the network and partition of PS5 Q4(d), so it has NO Python box. The Ex 7.2
+  check defines a small modularity() function from the "in practice" formula; it would also do PS5 Q4(d). Module
+  leader to decide (action 19): keep, or skip that slide if Q4(d) should be done from scratch.
+  Figures: Ex6p1_Network.png replaced by TMBL6-ex61-split.svg (same network, coloured by the partition in Ex 7.1);
+  Stubs.png redrawn (item 4); NEW path figure for Ex 7.2.
+  NEW: two Python slides (configuration model; Ex 7.2 check), quick check (avoids PS5 Q4-5), common mistakes.
+  Code: ../scripts/tmbl7/*.py. Figures and checks: ../scripts/makefigs_tmbl7.py (--check confirms that the code and
+  output shown here match the tested files).
+-->
+<html lang="en-GB">
 <head>
   <meta charset="utf-8">
-  <title></title>
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta
-    name="apple-mobile-web-app-status-bar-style"
-    content="black-translucent" />
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <link rel="stylesheet" href="reveal.js/css/reveal.css"/>
-  <link rel="stylesheet" href="reveal.js/css/theme/simple.css" id="theme">
-  <link rel="stylesheet" href="main.css">
+  <title>Topics in Mathematical Biology, Lecture 7: Network modularity</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="dist/reset.css">
+  <link rel="stylesheet" href="dist/reveal.css">
+  <link rel="stylesheet" href="dist/theme/white.css">
+  <link rel="stylesheet" href="tmb-teaching.css">
 </head>
 <body>
+<div class="reveal">
+<div class="slides">
 
- <div class="reveal">
-    <div class="slides">
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<!-- ################################################### -->
-	<section>
-		 <h1 class="r-fit-text">Topics in Mathematical Biology</h1>
-		<h2>Lecture 7</h2>
-		<p style="font-size:48px; color: #00FF00">Jonathan Crofts</p>        
-		<p style="color: #00FF00">Nottingham Trent University</p>
-    </section>
-	  
-	<!-- ################################################### -->
-    <!-- ################################################### -->				
-	<section align="left">
-		<h1 class="r-fit-text">Topics in Mathematical Biology L7</h1>
-		<br>
-		<ul>
-			<li style="color: #00FF00">Network modularity</li></span>
-			<br>
-			<li>Examples</li>			
-		</ul>		
-	</section>	
-	
-	
-	<section  align="left">
-	<h3>Network modularity</h3>
-	<ul>
-		<li>Community detection algorithms provides another method for determining modular structure in networks</li><br>
-		<li>Recall that a module, or community, is a set of densely connected nodes that have very few connections with the remainder of the network.</li><br>
-		<li> Modules are related to function in biology and so their determination is important</li><br>
-		<li>There are many such algorithms but we shall focus on the most famous one, the so-called <em style="color:#00FF00">Newman-Girvan modularity</em></li>
-	</ul>				
-	</section>
-	
-	<section>
-		<section  align="left">
-		<h3>Newman-Girvan modularity</h3>	
-		<font size="5">
-		<p>Given a partitioning of the node set $V$, <em>i.e.</em> a collection of sets</p>
-		\[
-			\left\{V_1, V_2, \ldots, V_{n_p}\right\}
-		\]
-		<p>such that </p>
-		\[
-			V_i\cap V_j = \varnothing \quad\text{and}\quad \bigcup_i V_i = V
-		\]
-		</font>
-		<span class="fragment fade-in">
-		<font size="5">
-		<p>The <em style="color:#00FF00">Newman-Girvan modularity score</em> is given by</p>
-		\[
-		\color{red}{\boxed{\color{white}{
-			Q = \frac{1}{2m}\sum_{r=1}^{n_p}\sum_{i,j=1}^n\left(a_{ij}-\frac{k_ik_j}{2m}\right)s_{ir}s_{jr}
-			}}}
-		\]		
-		<p>Here</p>
-		<ul>
-			<li>$n_p$ is the number of sets</li>
-			<li>$k_i$ is the degree of node $i$</li>
-			<li>$s_{ir}$ equals one if node $i\in V_r$ and is otherwise zero</li>
-		</ul>
-		</font>
-		</span>
-		</section>
-	</section>
-	
-	<section>	
-		<section  align="left">				
-		\[
-		\color{red}{\boxed{\color{white}{
-			Q = \frac{1}{2m}\sum_{r=1}^{n_p}\sum_{i,j=1}^n\left(a_{ij}-\frac{k_ik_j}{2m}\right)s_{ir}s_{jr}
-			}}}
-		\]
-		<p>It is worth noting that in the above measure the term</p>
-		\[
-			a_{ij} - \frac{k_ik_j}{2m}
-		\]
-		<p>is the result of comparing the network 𝑁 of interest against a random network - <em>i.e.</em> 
-		is the observed modularity structure likely to have arisen by chance</p>
-		
-		<p>The ratio $k_ik_j/2m$ gives the probability that nodes $i$ and $j$
-		are connected in the random graph model (the so-called <em style="color:#00FF00">configuration model</em>
-		as opposed to the ER model)</p>		
+<section class="title-slide">
+  <h1>Topics in Mathematical Biology</h1>
+  <p class="module-code">MATH34041</p>
+  <p class="lecture">Lecture 7: Network modularity</p>
+  <p class="who">Jonathan Crofts<br>Nottingham Trent University</p>
+  <aside class="notes">
+    NEW and optional: the configuration model in Python, the Python check of Example 7.2, the quick check and the common mistakes.
+    Example solutions are on the Solution slides, revealed step by step (added at the module leader's request).
+  </aside>
+</section>
 
-		<p style="color:#00FF00">Communities are therefore groups of nodes that have more edges than the random expectation.</p>	
-		</section>
-		
-		<section  align="left">	
-		<h3>Note</h3>
-		<p>The configuration model is a random graph model that creates a graph with a specified degree distribution</p>
-		\[
-		 \left\{k_1, k_2, \ldots, k_n\right\}
-		\]
-		<p>Assume that $k_1\geq k_2\geq \cdots k_1\geq0$. Assign 'half-stubs' to $n$ nodes. (See figure.)</p>
-		
-		<p>The algorithm for creating a random network is:</p>
-		<ol>
-			<li>Join any two stubs uniformly at random</li>
-			<li>Repeat until no stubs are left</li>
-		</ol>	
-			
-		<p style="color:#00FF00">The resulting network is a random network with matched degree distribution</p>	
-		
-		<img style="margin:0px;padding:0px;position:absolute;top:300px;left:650px"				
-				height="125" src="figures/Stubs.png">
-		</section>
+<!-- ===================================================== Agenda 1 -->
+<section class="agenda-slide">
+  <h2>Lecture 7</h2>
+  <ul class="agenda">
+    <li class="current">Network modularity</li>
+    <li>Examples</li>
+  </ul>
+</section>
 
-	</section>	
-	
-	<section>	
-		<section  align="left">	
-		<p>It is sometimes useful to rewrite the NG score as follows</p>
-		\[
-		\begin{align*}
-		Q&=\frac{1}{2m}\sum_{r=1}^{n_p}\sum_{i,j=1}^n\left(a_{ij}-\frac{k_ik_j}{2m}\right)s_{ir}s_{jr}\\
-		&=\sum_r\left[\frac{1}{2m}\sum_{i,j=1}^na_{ij}s_{ir}s_{jr}-\frac{1}{2m}\sum_{i=1}^nk_is_{ir}\frac{1}{2m}\sum_{j=1}^nk_js_{jr}\right]\\
-		&=\sum_{r=1}^{n_p}\left[\frac{|E_r|}{m}-\frac{1}{4m^2}\left(\sum_{j\in V_r}k_j\right)^2\right]\\
-		&= \sum_{r=1}^{n_p}\left(e_{rr}-a_r^2\right)
-		\end{align*}
-		\]
-		</section>
-		
-		<section  align="left">	
-		<font size="5">
-		<p>This form of the Newman-Girvan modularity can prove useful</p>
-		\[
-		\color{red}{\boxed{\color{white}{
-			Q = \sum_{r=1}^{n_p}\left(e_{rr}-a_r^2\right)}}}
-		\]
-		<p>Here</p>
-		\[
-			e_{rr} = \frac{|\left\{(u,v): u,v\in V_r, (u,v)\in E\right\}|}{|E|}
-		\]
-		<p>and </p>
-		\[
-			a_r = \frac{\left\{(u,v): u\in V_r, (u,v)\in E\right\}}{|E|}
-		\]
-		</font>
-		<span class="fragment fade-in">
-		<font size="5">
-		<p>In words: </p>
-		<ul>
-			<li>$e_{rr} -$ the probability an edge lies in module $r$</li>
-			<li>$a_r -$ the probability a random edge has a vertex in module $r$</li>
-		</ul>
-		</font>
-		</span>
-		</section>
-	</section>	
-		
-	<section align="left">
-	<p>In practice we use the following form to compute the Newman-Girvan modularity</p>
-	\[
-	\color{red}{\boxed{\color{white}{
-		Q = \sum_{r=1}^{n_p}\left[\frac{|E_r|}{m}-\frac{1}{4m^2}\left(\sum_{j\in V_r}k_j\right)^2\right]
-		}}}
-	\]
-	<p>Here</p>
-	<ul>
-		<li>$|E_r|$ counts the number of edges in module $r$</li>
-		<li>$n_p$ is the number of modules</li>
-		<li>And $m$ and $k_i$ denote the number of edges and network degree as usual</li>
-	</ul>
-	</section>	
-			
-	<section align="left">
-		<h1 class="r-fit-text">Topics in Mathematical Biology L7</h1>
-		<br>
-		<ul>
-			<li>Network modularity</li></span>
-			<br>
-			<li style="color: #00FF00">Examples</li>			
-		</ul>		
-	</section>	
-	
-	<section>		
-		<section  align="left">					
-		<h3>Example 7.1</h3>
-		<p>Compute the modularity for the partition</p>
-		\[
-		V_1 = \{1,2,9,10,11,12\}\quad\text{ and }\quad V_2 = \{3,4,5,6,7,8\}
-		\]
-		<p>of the network below</p>
-		
-		<center>
-		<img style="margin:0px;padding:0px"				
-				height="300" src="figures/Ex6p1_Network.png">
-				</center>
-			
-		</section>
-		
-		<section  align="left">					
-		<h3>Solution</h3>
-					
-			
-		</section>
-										
-	</section>
-	
-	<section>
-	
-		<section  align="left">	
-			<h3>Example 7.2</h3>	
-			<p>Consider a line graph consisting of $n$ nodes. Show that if we divide the network into two parts by cutting any single edge, 
-			such that one part has $r$ nodes and the other $n-r$, then the modularity takes the value</p>		
-			\[
-				Q = \frac{3-4n+4rn-4r^2}{2(n-1)^2}
-			\]
-			<h3>Solution</h3>
-		</section>
-		
-		<section  align="left" data-transition="fade">	
-			<h3>Solution (ctd)</h3>
-			
-			
-		</section>	
-		
-		<section  align="left" data-transition="fade">	
-			
-		</section>				
-		
-	</section>
-			
-	<section>
-		<h2 style="color:#00FF00">Lecture 7 Review</h2>
-		<br>				
-		<ul>						
-			<li>In this lecture we covered</li>
-				<ul>
-					<li>Network modularity</li>
-					<li>Examples</li>																	
-				</ul><br>
-			<li>After this lecture you should</li>
-				<ul>
-					<li>be able to explain the concept of network modularity, calculate modularity for a given network, and 
-					interpret how modularity reflects the strength of community structure within a network</li>						
-				</ul><br>					
-		</ul>			
-	</section>
-						
-		</div>
-	</div>
+<section>
+  <span class="notes-ref">Notes §3.2</span>
+  <h3>Network modularity</h3>
+  <ul>
+    <li>Community detection algorithms provide another method for determining modular structure in networks</li>
+    <li>Recall that a module, or community, is a set of densely connected nodes that have very few connections with the remainder of the network.</li>
+    <li>Modules are related to function in biology and so their determination is important</li>
+    <li>There are many such algorithms but we shall focus on the most famous one, the so-called <strong>Newman–Girvan modularity</strong></li>
+  </ul>
+</section>
 
-	<script src="dist/reveal.js"></script>
-	<script src="plugin/notes/notes.js"></script>
-	<script src="plugin/markdown/markdown.js"></script>
-	<script src="plugin/highlight/highlight.js"></script>
-	<script>
-		// More info about initialization & config:
-		// - https://revealjs.com/initialization/
-		// - https://revealjs.com/config/
-		Reveal.initialize({
-			hash: true,
-				// Learn about plugins: https://revealjs.com/plugins/
-			plugins: [ RevealMarkdown, RevealHighlight, RevealNotes ]
-		});
-	</script>
-          <script src="plugin/math/math.js"></script>
-          <script>
-            Reveal.initialize({ plugins:[ RevealMath.MathJax3] });
-          </script>
+<!-- ===================================================== NG modularity (vertical stack) -->
+<section>
+  <section class="dense">
+    <h3>Newman–Girvan modularity</h3>
+    <p>Given a partitioning of the node set $V$, <em>i.e.</em> a collection of sets</p>
+    \[ \left\{V_1, V_2, \ldots, V_{n_p}\right\} \]
+    <p>such that</p>
+    \[ V_i\cap V_j = \varnothing \quad\text{and}\quad \bigcup_i V_i = V \]
+    <div class="fragment">
+      <p>The <strong>Newman–Girvan modularity score</strong> is given by</p>
+      \[ \answer{Q = \frac{1}{2m}\sum_{r=1}^{n_p}\sum_{i,j=1}^n\left(a_{ij}-\frac{k_ik_j}{2m}\right)s_{ir}s_{jr}} \]
+      <p>Here</p>
+      <ul>
+        <li>$n_p$ is the number of sets</li>
+        <li>$k_i$ is the degree of node $i$</li>
+        <li>$s_{ir}$ equals one if node $i\in V_r$ and is otherwise zero</li>
+      </ul>
+    </div>
+  </section>
+
+  <section>
+    \[ \answer{Q = \frac{1}{2m}\sum_{r=1}^{n_p}\sum_{i,j=1}^n\left(a_{ij}-\frac{k_ik_j}{2m}\right)s_{ir}s_{jr}} \]
+    <p>It is worth noting that in the above measure the term</p>
+    \[ a_{ij} - \frac{k_ik_j}{2m} \]
+    <p>is the result of comparing the network $N$ of interest against a random network – <em>i.e.</em> is the observed modularity structure likely to have arisen by chance?</p>
+    <p>The ratio $k_ik_j/2m$ gives the expected number of edges between nodes $i$ and $j$ in the random graph model (the so-called <strong>configuration model</strong> as opposed to the ER model); when it is small it is roughly the probability that $i$ and $j$ are connected.</p>
+    <p class="accent">Communities are therefore groups of nodes that have more edges than the random expectation.</p>
+    <aside class="notes">Corrected (E15): k_i k_j / 2m is an expected number of edges, not a probability (it can exceed 1 for two hubs). Why: node i has k_i stubs, each joined to one of node j's k_j stubs with probability about k_j / 2m.</aside>
+  </section>
+
+  <section>
+    <h3>Note</h3>
+    <div class="cols" style="grid-template-columns: 1fr 46%; align-items:start">
+      <div>
+        <p>The configuration model is a random graph model that creates a graph with a specified degree sequence</p>
+        \[ \left\{k_1, k_2, \ldots, k_n\right\} \]
+        <p>Assume that $k_1\geq k_2\geq \cdots \geq k_n\geq0$. Assign 'half-stubs' to $n$ nodes. (See figure.)</p>
+      </div>
+      <figure>
+        <img src="figures/svg/TMBL7-stubs.svg" style="width:100%;height:auto"
+             alt="Five nodes drawn with loose half-edges (stubs) sticking up: node 1 and node 2 have 5 stubs each, node 3 has 4, nodes 4 and 5 have 2 each.">
+      </figure>
+    </div>
+    <p>The algorithm for creating a random network is:</p>
+    <ol>
+      <li>Join any two stubs uniformly at random</li>
+      <li>Repeat until no stubs are left</li>
+    </ol>
+    <p class="accent">The resulting network is a random network with matched degree distribution</p>
+    <aside class="notes">Corrected (E15): k_1 >= ... >= k_n >= 0 (the original ended with k_1), and {k_i} is a degree sequence. Figure redrawn: the original had 5, 5, 4, 2, 1, i.e. 17 stubs, which cannot all be paired; the number of stubs is 2m, always even.</aside>
+  </section>
+
+  <!-- NEW: Python, configuration model -->
+  <section class="dense">
+    <h3>Python: the configuration model</h3>
+    <div class="box code">
+      <span class="box-title" role="heading" aria-level="4">Join the stubs at random</span>
+      <pre><code class="language-python" data-trim data-line-numbers="1-2|3|4|5|6" data-snippet="s1_config">
+degrees = [5, 5, 4, 2, 2]                          # a degree sequence (18 stubs, so 9 edges)
+net = nx.configuration_model(degrees, seed=1)      # join the stubs in random pairs
+print(net.number_of_edges())
+print([d for node, d in net.degree()])             # the degrees we asked for
+print(list(net.edges()))                           # the nodes are numbered 0 to 4
+print(nx.number_of_selfloops(net))                 # edges from a node to itself
+</code></pre>
+    </div>
+    <div class="fragment">
+      <div>
+        <p class="output-label">Output</p>
+<pre class="output" data-snippet="s1_config">9
+[5, 5, 4, 2, 2]
+[(0, 0), (0, 0), (0, 3), (1, 2), (1, 2), (1, 1), (1, 3), (2, 4), (2, 4)]
+3</pre>
+      </div>
+      <ul>
+        <li>Every degree is exactly as asked, but the network has self-loops such as $(0,0)$ and repeated edges such as $(1,2)$ twice.</li>
+      </ul>
+    </div>
+    <p class="fragment small">With only 5 nodes, degree 5 is impossible without them. In large sparse networks they are rare, which is why $k_ik_j/2m$ works well there.</p>
+    <aside class="notes">NEW, optional. A self-loop adds 2 to a node's degree. networkx returns a MultiGraph; nx.Graph(net) would merge repeated edges, but then the degrees change.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== e_rr - a_r^2 form (vertical stack) -->
+<section>
+  <section>
+    <p>It is sometimes useful to rewrite the NG score as follows</p>
+    \[ \begin{aligned}
+      Q&amp;=\frac{1}{2m}\sum_{r=1}^{n_p}\sum_{i,j=1}^n\left(a_{ij}-\frac{k_ik_j}{2m}\right)s_{ir}s_{jr}\\
+      &amp;=\sum_r\left[\frac{1}{2m}\sum_{i,j=1}^na_{ij}s_{ir}s_{jr}-\frac{1}{2m}\sum_{i=1}^nk_is_{ir}\frac{1}{2m}\sum_{j=1}^nk_js_{jr}\right]\\
+      &amp;=\sum_{r=1}^{n_p}\left[\frac{|E_r|}{m}-\frac{1}{4m^2}\left(\sum_{j\in V_r}k_j\right)^2\right]\\
+      &amp;= \sum_{r=1}^{n_p}\left(e_{rr}-a_r^2\right)
+    \end{aligned} \]
+    <aside class="notes">Line 2 to 3: the double sum of a_ij over i, j in V_r counts each edge inside V_r twice, giving 2|E_r|.</aside>
+  </section>
+
+  <section>
+    <p>This form of the Newman–Girvan modularity can prove useful</p>
+    \[ \answer{Q = \sum_{r=1}^{n_p}\left(e_{rr}-a_r^2\right)} \]
+    <p>Here</p>
+    \[ e_{rr} = \frac{|E_r|}{m} = \frac{\bigl|\{\text{edges with both ends in } V_r\}\bigr|}{|E|}
+       \qquad\text{and}\qquad a_r = \frac{1}{2m}\sum_{j\in V_r}k_j \]
+    <div class="fragment">
+      <p>In words:</p>
+      <ul>
+        <li>$e_{rr}$: the probability an edge lies in module $r$</li>
+        <li>$a_r$: the probability that a randomly chosen end of an edge lies in module $r$</li>
+      </ul>
+    </div>
+    <aside class="notes">Corrected (E15), please check: a_r was written as {(u,v): u in V_r, (u,v) in E} / |E| with no |.|; that counts edges with at least one end in V_r, which is not the sum of degrees / 2m used in the derivation (edges inside V_r would count once instead of twice). e_rr written with ordered pairs counted each edge twice; now |E_r| / m.</aside>
+  </section>
+</section>
+
+<section>
+  <p>In practice we use the following form to compute the Newman–Girvan modularity</p>
+  \[ \answer{Q = \sum_{r=1}^{n_p}\left[\frac{|E_r|}{m}-\frac{1}{4m^2}\left(\sum_{j\in V_r}k_j\right)^2\right]} \]
+  <p>Here</p>
+  <ul>
+    <li>$|E_r|$ counts the number of edges in module $r$</li>
+    <li>$n_p$ is the number of modules</li>
+    <li>And $m$ and $k_i$ denote the number of edges and network degree as usual</li>
+  </ul>
+</section>
+
+<!-- ===================================================== Agenda 2 -->
+<section class="agenda-slide">
+  <h2>Lecture 7</h2>
+  <ul class="agenda">
+    <li class="done">Network modularity</li>
+    <li class="current">Examples</li>
+  </ul>
+</section>
+
+<!-- ===================================================== Example 7.1 (vertical stack) -->
+<section>
+  <section>
+    <div class="box example">
+      <span class="box-title" role="heading" aria-level="3">Example 7.1</span>
+      <p>Compute the modularity for the partition</p>
+      \[ V_1 = \{1,2,9,10,11,12\}\quad\text{ and }\quad V_2 = \{3,4,5,6,7,8\} \]
+      <p>of the network below</p>
+    </div>
+    <figure>
+      <img src="figures/svg/TMBL6-ex61-split.svg" style="height:330px;width:auto"
+           alt="The 12-node network from Example 6.1. Nodes 1, 2, 9, 10, 11, 12 (V1, green) and nodes 3 to 8 (V2, blue); the two edges between the sets, 2 to 3 and 9 to 8, are dashed.">
+    </figure>
+    <aside class="notes">Same network as Example 6.1 (the Fiedler partition). Avoid doing this one in Python: it is the network and partition of Problem Sheet 5 Q4(d).</aside>
+  </section>
+
+  <section class="dense">
+    <h3>Solution</h3>
+    <div class="cols" style="grid-template-columns: 1fr 34%; align-items:start">
+      <div>
+        <p class="fragment">The network has $m=18$ edges. Count the edges inside each set:</p>
+        <ul class="fragment">
+          <li>$V_1$: $1\!-\!2,\ 1\!-\!9,\ 1\!-\!11,\ 1\!-\!12,\ 2\!-\!10,\ 9\!-\!10,\ 10\!-\!11$, so $|E_1|=7$</li>
+          <li>$V_2$: $3\!-\!4,\ 3\!-\!5,\ 3\!-\!8,\ 4\!-\!5,\ 5\!-\!6,\ 5\!-\!8,\ 6\!-\!7,\ 6\!-\!8,\ 7\!-\!8$, so $|E_2|=9$</li>
+          <li>(and $2$ edges between the sets: $7+9+2=18$ ✓)</li>
+        </ul>
+        <p class="fragment">Add up the degrees in each set:</p>
+        <ul class="fragment">
+          <li>$V_1$: $4+3+3+3+2+1=16$; &nbsp; $V_2$: $4+2+4+3+2+5=20$ &nbsp; ($16+20=36=2m$ ✓)</li>
+        </ul>
+      </div>
+      <figure>
+        <img src="figures/svg/TMBL6-ex61-split.svg" style="width:100%;height:auto"
+             alt="The Example 7.1 network coloured by the partition, with the two edges between the sets dashed.">
+      </figure>
+    </div>
+    <div class="fragment">
+      \[ Q=\frac{7}{18}-\left(\frac{16}{36}\right)^2+\frac{9}{18}-\left(\frac{20}{36}\right)^2
+          =0.3889-0.1975+0.5-0.3086=\answer{0.383} \]
+    </div>
+    <aside class="notes">Step by step: click to reveal each line, or work it on the board first. Q = 0.383 is well above 0, so the Fiedler split from Lecture 6 is a good community structure. Do not do this one in Python in class: it is Problem Sheet 5 Q4(d).</aside>
+  </section>
+</section>
+
+<!-- ===================================================== Example 7.2 (vertical stack) -->
+<section>
+  <section>
+    <div class="box example">
+      <span class="box-title" role="heading" aria-level="3">Example 7.2</span>
+      <p>Consider a line graph consisting of $n$ nodes. Show that if we divide the network into two parts by cutting any single edge,
+        such that one part has $r$ nodes and the other $n-r$, then the modularity takes the value</p>
+      \[ Q = \frac{3-4n+4rn-4r^2}{2(n-1)^2} \]
+    </div>
+    <figure>
+      <img src="figures/svg/TMBL7-path-cut.svg" style="width:80%;height:auto"
+           alt="A line of 10 nodes. The edge between node 4 and node 5 is cut (dashed), leaving r = 4 nodes on the left and n - r = 6 on the right.">
+    </figure>
+    <aside class="notes">Solution on the next two slides (click through, or work it live first). m = n - 1. Part 1 is a path on r nodes: |E_1| = r - 1, and its degrees are 1 (the far end) and 2 for the other r - 1 nodes (the node next to the cut keeps degree 2 in the whole network), so the degree sum is 2r - 1. Likewise |E_2| = n - r - 1 and degree sum 2(n - r) - 1.</aside>
+  </section>
+
+  <section class="dense">
+    <h3>Solution</h3>
+    <p>The line graph has $m=n-1$ edges. Cutting one edge leaves two shorter lines:</p>
+    <ul>
+      <li class="fragment">Part 1 ($r$ nodes): $|E_1|=r-1$. In the whole network its far end has degree $1$ and its other $r-1$ nodes have degree $2$, so $\sum_{j\in V_1}k_j=2r-1$.</li>
+      <li class="fragment">Part 2 ($n-r$ nodes): likewise $|E_2|=n-r-1$ and $\sum_{j\in V_2}k_j=2(n-r)-1$.</li>
+    </ul>
+    <div class="fragment">
+      <p>So, using the "in practice" formula,</p>
+      \[ Q=\frac{(r-1)+(n-r-1)}{n-1}-\frac{(2r-1)^2+(2n-2r-1)^2}{4(n-1)^2}
+           =\frac{n-2}{n-1}-\frac{(2r-1)^2+(2n-2r-1)^2}{4(n-1)^2}. \]
+    </div>
+    <aside class="notes">The node next to the cut keeps degree 2: degrees are taken in the whole network, not in the part.</aside>
+  </section>
+
+  <section class="dense">
+    <h3>Solution (ctd)</h3>
+    <p>Expand the bracket:</p>
+    \[ (2r-1)^2+(2n-2r-1)^2 = 8r^2-8nr+4n^2-4n+2 \]
+    <div class="fragment">
+      <p>and put everything over $4(n-1)^2$, using $4(n-2)(n-1)=4n^2-12n+8$:</p>
+      \[ Q=\frac{4n^2-12n+8-8r^2+8nr-4n^2+4n-2}{4(n-1)^2}=\frac{6-8n+8nr-8r^2}{4(n-1)^2} \]
+    </div>
+    <div class="fragment">
+      \[ \answer{Q=\frac{3-4n+4rn-4r^2}{2(n-1)^2}} \]
+      <p class="accent">$Q$ is largest for the middle cut, $r=n/2$, and slightly negative for $r=1$ or $r=n-1$.</p>
+    </div>
+  </section>
+
+  <!-- NEW: Check it in Python, Ex 7.2 -->
+  <section>
+    <h3>Check it in Python: Example 7.2</h3>
+    <div class="cols" style="grid-template-columns: 1fr 250px; align-items:start">
+      <div class="box code">
+        <span class="box-title" role="heading" aria-level="4">Check it in Python</span>
+        <pre class="tall"><code class="language-python" data-trim data-line-numbers="1-8|10-11|12-13|14-15" data-snippet="s2_path">
+def modularity(net, parts):         # the "in practice" formula for Q
+    m = net.number_of_edges()
+    Q = 0
+    for part in parts:
+        Er = net.subgraph(part).number_of_edges()     # edges inside
+        kr = sum(d for node, d in net.degree(part))   # degree sum
+        Q = Q + Er / m - kr**2 / (4 * m**2)
+    return Q
+
+n = 10
+net = nx.path_graph(n)              # nodes 0, 1, ..., 9 in a line
+for r in range(1, n):
+    Q = modularity(net, [range(r), range(r, n)])
+    formula = (3 - 4*n + 4*r*n - 4*r**2) / (2 * (n - 1)**2)
+    print(r, round(Q, 4), round(formula, 4))
+</code></pre>
+      </div>
+      <div class="fragment">
+        <p class="output-label">Output</p>
+<pre class="output" data-snippet="s2_path">1 -0.0062 -0.0062
+2 0.1667 0.1667
+3 0.2901 0.2901
+4 0.3642 0.3642
+5 0.3889 0.3889
+6 0.3642 0.3642
+7 0.2901 0.2901
+8 0.1667 0.1667
+9 -0.0062 -0.0062</pre>
+      </div>
+    </div>
+    <p class="fragment small">The formula matches for every $r$. $Q$ is largest for the middle cut ($r=5$), and slightly <em>negative</em> for $r=1$: one node on its own is not a community.</p>
+    <aside class="notes">NEW, optional. def defines a function: here the "in practice" formula, which can be reused for any partition. Note: this function would also answer Problem Sheet 5 Q4(d); skip this slide if Q4(d) should be done from scratch (action 19). net.subgraph(part) keeps only the edges with both ends in part.</aside>
+  </section>
+</section>
+
+<!-- ===================================================== NEW: quick check -->
+<section class="dense">
+  <div class="box check">
+    <span class="box-title" role="heading" aria-level="3">Quick check (4 minutes)</span>
+    <p>(a) A network is two triangles joined by a single edge. Find $Q$ for the partition into the two triangles.</p>
+    <p>(b) What is $Q$ when every node is put in one module?</p>
+    <p>(c) In the configuration model with $m=100$, what is the expected number of edges between a node of degree $10$ and one of degree $4$?</p>
+  </div>
+  <div class="fragment">
+    <p><strong>Answers.</strong>
+      (a) $m=7$; each triangle has $|E_r|=3$ and degree sum $2+2+3=7$, so $Q=2\left(\frac37-\left(\frac{7}{14}\right)^2\right)=\frac67-\frac12=\frac5{14}\approx0.357$.
+      (b) $Q=\frac mm-\frac{(2m)^2}{4m^2}=0$: no partition, no community structure.
+      (c) $\frac{k_ik_j}{2m}=\frac{40}{200}=0.2$.</p>
+  </div>
+  <aside class="notes">NEW, optional. Avoids Problem Sheet 5 Q4 and Q5.</aside>
+</section>
+
+<!-- ===================================================== NEW: common mistakes -->
+<section class="dense">
+  <h3>Common mistakes</h3>
+  <div class="cols even" style="align-items:start">
+    <div class="box key">
+      <span class="box-title" role="heading" aria-level="4">Common mistakes</span>
+      <ul>
+        <li>Mixing up $m$ and $2m$: there are $m$ edges, but the degrees add up to $2m$.</li>
+        <li>Forgetting to square the degree sum, or counting an edge inside a module twice in $|E_r|$.</li>
+        <li>Leaving a node out of the partition: the sets must cover $V$ and not overlap.</li>
+        <li>Python: <code>nx.configuration_model</code> gives self-loops and repeated edges; <code>nx.path_graph</code> numbers the nodes from $0$.</li>
+      </ul>
+    </div>
+    <div class="box check">
+      <span class="box-title" role="heading" aria-level="4">Sanity checks</span>
+      <ul>
+        <li>$Q=0$ when all nodes are in one module.</li>
+        <li>$Q&lt;1$ always; $Q$ can be negative.</li>
+        <li>$\sum_r |E_r|$ plus the edges between modules equals $m$.</li>
+        <li>The degree sums over the modules add up to $2m$.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== Review -->
+<section class="review">
+  <h2>Lecture 7 Review</h2>
+  <ul>
+    <li>In this lecture we covered
+      <ul>
+        <li>Network modularity</li>
+        <li>Examples</li>
+      </ul>
+    </li>
+    <li>After this lecture you should
+      <ul>
+        <li>be able to explain the concept of network modularity, calculate modularity for a given network, and interpret how modularity reflects the strength of community structure within a network</li>
+      </ul>
+    </li>
+  </ul>
+  <p class="small muted">Practise: Problem Sheet 5, Q4–Q5 · Seminar: <a href="https://jjcrofts77.github.io/TMB-MATH34041/content/notebooks/Chapter3/CommunityDetection.html">Jupyter book 3.2, Community detection</a></p>
+  <aside class="notes">Review unchanged (word for word).</aside>
+</section>
+
+</div>
+</div>
+
+<script src="dist/reveal.js"></script>
+<script src="plugin/notes/notes.js"></script>
+<script src="plugin/highlight/highlight.js"></script>
+<script src="plugin/math/math.js"></script>
+<script>
+  Reveal.initialize({
+    width: 1280,
+    height: 720,
+    hash: true,
+    slideNumber: 'c/t',
+    center: false,
+    transition: 'fade',
+    transitionSpeed: 'fast',
+    mathjax3: {
+      mathjax: 'plugin/math/mathjax/tex-mml-chtml.js',   // local copy: works offline
+      tex: {
+        macros: {
+          // boxed final answer
+          answer: ['\\bbox[4px,border:2px solid navy]{#1}', 1]   // named colour: MathJax reads '#' as a parameter and splits options on commas
+        }
+      }
+    },
+    plugins: [ RevealMath.MathJax3, RevealHighlight, RevealNotes ]
+  });
+</script>
 </body>
-
 </html>
