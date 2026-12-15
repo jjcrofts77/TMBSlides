@@ -1,0 +1,4 @@
+MathJax 3.2.2 (es5 build), copied from the npm package mathjax@3.2.2 on 2026-12-14
+(sha1 c754d7b46a679d7f3fa03543d6b8bf124ddf9f6b, matches the npm registry).
+Trimmed to: tex-mml-chtml.js, input/tex, input/mml, output/chtml (fonts), a11y, sre.
+Licence: Apache 2.0 (LICENSE). Loaded by the decks via mathjax3: { mathjax: 'plugin/math/mathjax/tex-mml-chtml.js' }.
